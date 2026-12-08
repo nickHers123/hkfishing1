@@ -72,7 +72,7 @@
     }
     .auth-card {
       width: 100%; min-height: 100dvh;
-      display: flex; flex-direction: column; justify-content: center;
+      display: flex; flex-direction: column; justify-content: center; justify-content: safe center;
       background: transparent;
       border: none;
       border-radius: 0;
@@ -103,7 +103,7 @@
       border: 1px solid var(--border); margin-bottom: 18px;
     }
     .auth-tab {
-      min-height: 40px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 700;
       color: var(--muted); transition: 0.2s;
     }
     .auth-tab.active { background: var(--teal); color: #051318; }
@@ -135,6 +135,49 @@
       color: #fca5a5; padding: 10px 12px; border-radius: 10px;
       font-size: 12px; font-weight: 600; margin-bottom: 14px;
     }
+    .auth-account-picker { margin-bottom: 4px; }
+    .auth-account-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 220px; overflow-y: auto; padding: 1px;
+    }
+    .auth-account {
+      width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px;
+      text-align: left; padding: 8px 12px;
+      background: var(--bg-deep); border: 1px solid var(--border-light);
+      border-radius: 12px; transition: border-color 0.18s, background 0.18s;
+    }
+    .auth-account:active { transform: scale(0.98); }
+    .auth-account:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .auth-account.selected {
+      border-color: var(--teal);
+      background: rgba(20, 184, 166, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(20, 184, 166, 0.35);
+    }
+    .auth-account-avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #041318; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800;
+    }
+    .auth-account-meta { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+    .auth-account-name, .auth-account-district {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .auth-account-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .auth-account-district { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .auth-or {
+      display: flex; align-items: center; gap: 10px;
+      margin: 12px 0 14px; color: var(--muted);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .auth-or::before, .auth-or::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+    .auth-empty-nudge {
+      background: var(--bg-deep); border: 1px dashed var(--border-light);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px; text-align: center;
+    }
+    .auth-empty-nudge p { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
     /* =========================================
        APP SHELL: SLIM FULL-SCREEN TOP BAR & NAV
@@ -670,10 +713,21 @@
 
       <div id="auth-error" class="auth-error hidden"></div>
 
+      <div id="auth-account-picker" class="auth-account-picker hidden">
+        <div class="form-label" id="auth-saved-label">Saved accounts</div>
+        <div id="auth-account-list" class="auth-account-list" role="group" aria-labelledby="auth-saved-label"></div>
+        <div class="auth-or">or type a username</div>
+      </div>
+
+      <div id="auth-empty-nudge" class="auth-empty-nudge hidden">
+        <p>No saved accounts on this phone yet.</p>
+        <button type="button" class="btn btn-ghost btn-full" onclick="switchAuthMode('signup')">Create an account</button>
+      </div>
+
       <form id="auth-form" onsubmit="handleAuthSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="auth-username">Username</label>
-          <input id="auth-username" class="form-input" type="text" required autocomplete="username" placeholder="Enter username" />
+          <input id="auth-username" class="form-input" type="text" required autocomplete="username" placeholder="Enter username" oninput="syncSavedAccountSelection()" />
         </div>
         <div class="form-group">
           <label class="form-label" for="auth-password">Password</label>
@@ -1727,13 +1781,96 @@
     // =========================================================================
     // 2. AUTHENTICATION & SESSION LIFECYCLE
     // =========================================================================
+    function listSavedAccounts() {
+      const accs = getAccounts();
+      if (!accs || typeof accs !== 'object') return [];
+      return Object.keys(accs)
+        .map((key) => accs[key])
+        .filter((acc) => acc && typeof acc.username === 'string' && acc.username.trim())
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.username.localeCompare(b.username));
+    }
+
+    function renderSavedAccounts() {
+      const picker = document.getElementById('auth-account-picker');
+      const listEl = document.getElementById('auth-account-list');
+      const nudge = document.getElementById('auth-empty-nudge');
+      if (!picker || !listEl || !nudge) return;
+
+      const accounts = listSavedAccounts();
+      const showAccounts = authMode === 'login' && accounts.length > 0;
+      const showNudge = authMode === 'login' && accounts.length === 0;
+      picker.classList.toggle('hidden', !showAccounts);
+      nudge.classList.toggle('hidden', !showNudge);
+      listEl.replaceChildren();
+      if (!showAccounts) return;
+
+      const typed = (document.getElementById('auth-username').value || '').trim().toLowerCase();
+      accounts.forEach((acc) => {
+        const selected = typed.length > 0 && typed === acc.username.trim().toLowerCase();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'auth-account' + (selected ? ' selected' : '');
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        btn.dataset.username = acc.username;
+        btn.addEventListener('click', () => selectSavedAccount(acc.username));
+
+        const avatar = document.createElement('span');
+        avatar.className = 'auth-account-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = acc.username.trim().charAt(0).toUpperCase() || '?';
+
+        const meta = document.createElement('span');
+        meta.className = 'auth-account-meta';
+        const name = document.createElement('span');
+        name.className = 'auth-account-name';
+        name.textContent = acc.username;
+        meta.appendChild(name);
+        const district = (acc.district || '').trim();
+        if (district) {
+          const dist = document.createElement('span');
+          dist.className = 'auth-account-district';
+          dist.textContent = district;
+          meta.appendChild(dist);
+        }
+        btn.appendChild(avatar);
+        btn.appendChild(meta);
+        listEl.appendChild(btn);
+      });
+    }
+
+    function syncSavedAccountSelection() {
+      const listEl = document.getElementById('auth-account-list');
+      if (!listEl || authMode !== 'login') return;
+      const typed = (document.getElementById('auth-username').value || '').trim().toLowerCase();
+      listEl.querySelectorAll('.auth-account').forEach((btn) => {
+        const selected = typed.length > 0 && (btn.dataset.username || '').trim().toLowerCase() === typed;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function selectSavedAccount(username) {
+      const name = String(username || '');
+      const userInput = document.getElementById('auth-username');
+      const passInput = document.getElementById('auth-password');
+      const changed = userInput.value.trim().toLowerCase() !== name.trim().toLowerCase();
+      if (authMode !== 'login') switchAuthMode('login');
+      userInput.value = name;
+      if (changed) passInput.value = '';
+      document.getElementById('auth-error').classList.add('hidden');
+      renderSavedAccounts();
+      passInput.focus();
+    }
+
     function switchAuthMode(mode) {
       authMode = mode;
       document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
       document.getElementById('auth-tab-signup').classList.toggle('active', mode === 'signup');
       document.getElementById('auth-home-group').classList.toggle('hidden', mode === 'login');
       document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Log In' : 'Create Angler Account';
+      document.getElementById('auth-password').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
       document.getElementById('auth-error').classList.add('hidden');
+      renderSavedAccounts();
     }
 
     function showAuthError(msg) {
@@ -1777,10 +1914,14 @@
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
+      document.getElementById('auth-username').value = '';
       document.getElementById('auth-password').value = '';
+      document.getElementById('auth-home').value = '';
+      switchAuthMode('login');
     }
 
     async function initApp() {
+      renderSavedAccounts();
       await openIDB();
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
@@ -1791,6 +1932,7 @@
         }
       }
       document.getElementById('auth-gate').classList.remove('hidden');
+      renderSavedAccounts();
     }
 
     async function enterApp(account) {
