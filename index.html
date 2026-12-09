@@ -608,6 +608,13 @@
     .feed-facts { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--teal); }
     .feed-notes { margin: 6px 0 0; font-size: 13px; color: var(--text); white-space: pre-wrap; }
     .feed-author-line { margin: 0 0 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .feed-delete {
+      margin-top: 10px; color: var(--red); font-size: 12px; font-weight: 800;
+      min-height: 44px; padding: 0 2px;
+    }
+    .feed-more { margin: 4px 0 20px; }
+    #tide-source-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    #catch-sync-status { font-size: 11px; color: var(--muted); margin: 0 0 8px; }
 
     /* =========================================
        NIGHT FISHING RED-LIGHT MODE
@@ -1024,16 +1031,16 @@
       <div class="card" id="hko-status-card">
         <div class="card-header" style="margin-bottom:8px;">
           <h2 class="card-title">🛰️ HK Observatory Live Warnings</h2>
-          <span class="badge badge-emerald" id="hko-status-badge">Checking HKO...</span>
+          <span class="badge badge-slate" id="hko-status-badge">Not loaded</span>
         </div>
-        <div id="hko-status-body" style="font-size:12px;color:#cbd5e1;">Connecting to Hong Kong Observatory Open Data API...</div>
+        <div id="hko-status-body" style="font-size:12px;color:#cbd5e1;">Warnings load when you open this tab.</div>
       </div>
 
       <!-- Interactive 24-Hour HK Tide Curve -->
       <div class="card">
         <div class="card-header" style="margin-bottom:8px;">
           <h2 class="card-title">🌊 24-Hour HK Tide Curve</h2>
-          <span class="badge badge-cyan" id="tide-live-badge">Syncing Tide...</span>
+          <span class="badge badge-slate" id="tide-live-badge">Not loaded</span>
         </div>
         <div class="grid-2" style="margin-bottom:8px;align-items:end;">
           <div class="form-group" style="margin-bottom:0;">
@@ -1048,12 +1055,13 @@
             </select>
           </div>
           <div class="stat-box" style="padding:8px 10px;text-align:left;">
-            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;">Live Tide &amp; Flow</div>
-            <div id="tide-now-readout" style="font-size:14px;font-weight:800;color:var(--teal);margin-top:2px;">Calculating...</div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;">Tide now</div>
+            <div id="tide-now-readout" style="font-size:14px;font-weight:800;color:var(--teal);margin-top:2px;">Opens with this tab</div>
           </div>
         </div>
         <div class="tide-chart-wrap" id="tide-svg-wrap"></div>
         <div class="tide-pills-grid" id="tide-events-grid"></div>
+        <div id="tide-source-note">Tide data loads when you open this tab.</div>
       </div>
 
       <div class="card">
@@ -1147,6 +1155,9 @@
       <p class="feed-lead" id="feed-lead">Catches and sessions shared by anglers on this app.</p>
       <div id="feed-status" class="card feed-status hidden"></div>
       <div id="feed-list"></div>
+      <div id="feed-more-wrap" class="feed-more hidden">
+        <button type="button" class="btn btn-ghost btn-full" id="btn-feed-more" onclick="loadOlderFeedPosts()">Load older posts</button>
+      </div>
     </main>
 
     <!-- VIEW 4: PROFILE, TROPHIES, POKEDEX & NETLIFY PWA EXPORTER -->
@@ -1254,6 +1265,7 @@
           <h2 class="card-title">📸 Photo-Verified Catch Log</h2>
           <button type="button" class="pill-btn teal" onclick="openCatchModal(null)">+ Log Catch</button>
         </div>
+        <div id="catch-sync-status">Catch log is stored on this phone.</div>
         <div id="catch-log-list"></div>
       </div>
 
@@ -1269,7 +1281,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">📱 Phone PWA &amp; Web Deploy</h2>
-          <span class="badge badge-cyan">v9 Subpath Safe</span>
+          <span class="badge badge-cyan">v12 Subpath Safe</span>
         </div>
         <div id="pwa-health-list" style="margin-bottom:12px;"></div>
         <div class="grid-2" style="margin-bottom:10px;">
@@ -1284,10 +1296,10 @@
           </label>
         </div>
         <div class="info-row amber" style="margin-top:12px;">
-          <strong>Deploy to GitHub Pages or Netlify (All 7 Files)</strong>
-          1. Tap <b>Export App Bundle (.zip)</b> above and <b>unzip</b> it — you will get 7 files (<code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, <code>netlify.toml</code>, and 3 PNG icons).<br/>
-          2. <b>GitHub Pages:</b> Create a public repo (e.g. <code>hk-angler</code>), click <b>Add file → Upload files</b>, drag all 7 unzipped files in, commit, then go to <b>Settings → Pages → Deploy from branch (main / root)</b>.<br/>
-          3. <b>Netlify Drop:</b> Drag the unzipped folder containing all 7 files onto Netlify Drop.<br/>
+          <strong>Deploy to GitHub Pages or Netlify (All 8 Files)</strong>
+          1. Tap <b>Export App Bundle (.zip)</b> above and <b>unzip</b> it — you will get 8 files (<code>index.html</code>, <code>404.html</code>, <code>manifest.json</code>, <code>sw.js</code>, <code>netlify.toml</code>, and 3 PNG icons).<br/>
+          2. <b>GitHub Pages:</b> Create a public repo (e.g. <code>hk-angler</code>), click <b>Add file → Upload files</b>, drag all 8 unzipped files in, commit, then go to <b>Settings → Pages → Deploy from branch (main / root)</b>.<br/>
+          3. <b>Netlify Drop:</b> Drag the unzipped folder containing all 8 files onto Netlify Drop.<br/>
           4. On Xiaomi/HyperOS: <b>Settings → Apps → Chrome → Other permissions → Home screen shortcuts → Always allow</b>.
         </div>
       </div>
@@ -1674,9 +1686,8 @@
   </div>
   <div id="toast" class="hidden"></div>
 
-  <!-- External JS: Leaflet + JSZip (for Netlify .zip export) -->
+  <!-- Leaflet. JSZip is loaded only when the user exports a zip. -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin=""></script>
 
   <script>
     // =========================================================================
@@ -1686,10 +1697,13 @@
     const RECENT_ACCOUNTS_KEY = 'hk_angler_recent_v2';
     const SESSION_KEY = 'hk_angler_session_v2';
     const DATA_LS_PREFIX = 'hk_angler_data_v2_';
+    const CLOUD_AUTH_KEY = 'hk_angler_cloud_auth_v1';
+    const PWA_CACHE = 'hk-angler-v12';
+    const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    const FEED_PAGE_SIZE = 20;
     const CLOUD_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
     const CLOUD_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxeHJteHdvYnNqb2FoZHdvcHN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk4MTAsImV4cCI6MjExMjMwNTgxMH0.4J88BY4fXEJVRSEARzc-ti-xpYzD2tAdK917SUHuDGI';
 
-    let CLEAN_EXPORT_HTML = '';
     let deferredInstallPrompt = null;
     let idb = null;
     let authMode = 'login';
@@ -1721,11 +1735,6 @@
     });
 
     function bootHKAngler() {
-      if (CLEAN_EXPORT_HTML) return;
-      const clone = document.documentElement.cloneNode(true);
-      clone.querySelectorAll('base').forEach(b => b.remove());
-      clone.querySelectorAll('#hk-map .leaflet-pane, #tactical-map .leaflet-pane').forEach(el => el.remove());
-      CLEAN_EXPORT_HTML = '<!DOCTYPE html>\n' + clone.outerHTML;
       initApp();
     }
 
@@ -1813,11 +1822,14 @@
       return new Promise((resolve) => {
         try {
           if (!('indexedDB' in window)) return resolve(null);
-          const req = indexedDB.open('HKAnglerDB_v2', 1);
+          const req = indexedDB.open('HKAnglerDB_v2', 2);
           req.onupgradeneeded = (e) => {
             const db = e.target.result;
             if (!db.objectStoreNames.contains('anglerData')) {
               db.createObjectStore('anglerData', { keyPath: 'username' });
+            }
+            if (!db.objectStoreNames.contains('photos')) {
+              db.createObjectStore('photos', { keyPath: 'id' });
             }
           };
           req.onsuccess = (e) => {
@@ -1851,11 +1863,13 @@
       if (!profile || !profile.username) return;
       const key = profile.username.trim().toLowerCase();
       const recent = getRecentAccounts();
+      const previous = recent[key] || {};
       recent[key] = {
         username: profile.username,
         district: profile.district || 'Hong Kong',
         createdAt: profile.createdAt || Date.now(),
-        lastLoginAt: Date.now()
+        lastLoginAt: Date.now(),
+        id: profile.id || previous.id || ''
       };
       try {
         localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(recent));
@@ -1864,10 +1878,29 @@
 
     function accountFromCloudProfile(data) {
       return {
+        id: data.id || '',
         username: data.username,
         district: data.district || 'Hong Kong',
         createdAt: Number(data.createdAt) || Date.now()
       };
+    }
+
+    function loadCloudAuth() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CLOUD_AUTH_KEY) || 'null');
+        if (parsed && parsed.usernameKey && parsed.passwordHash) return parsed;
+      } catch {}
+      return null;
+    }
+
+    function persistCloudAuth(usernameKey, passwordHash) {
+      const auth = { usernameKey: String(usernameKey || '').toLowerCase(), passwordHash: String(passwordHash || '') };
+      try { localStorage.setItem(CLOUD_AUTH_KEY, JSON.stringify(auth)); } catch {}
+      return auth;
+    }
+
+    function clearCloudAuth() {
+      try { localStorage.removeItem(CLOUD_AUTH_KEY); } catch {}
     }
 
     async function cloudRpc(functionName, params) {
@@ -1969,19 +2002,326 @@
       });
     }
 
+    function storageSnapshot() {
+      const copy = JSON.parse(JSON.stringify(userData));
+      const strip = (rec) => {
+        if (!rec || typeof rec !== 'object') return;
+        if (rec.photoId && typeof rec.photo === 'string' && rec.photo.indexOf('data:') === 0) delete rec.photo;
+      };
+      (copy.catches || []).forEach(strip);
+      (copy.checkins || []).forEach(strip);
+      strip(copy.wsdLicence);
+      return copy;
+    }
+
     function saveUserData() {
       if (!currentUser) return;
       const key = currentUser.username.toLowerCase();
+      const snapshot = storageSnapshot();
       if (idb) {
         try {
           const tx = idb.transaction('anglerData', 'readwrite');
-          tx.objectStore('anglerData').put({ username: key, data: userData });
+          tx.objectStore('anglerData').put({ username: key, data: snapshot });
         } catch {}
       }
       try {
-        localStorage.setItem(DATA_LS_PREFIX + key, JSON.stringify(userData));
+        localStorage.setItem(DATA_LS_PREFIX + key, JSON.stringify(snapshot));
       } catch {}
     }
+
+    const photoUrlCache = new Map();
+    let cloudAuth = null;
+    let catchSyncMessage = 'Catch log is stored on this phone.';
+    let catchSyncing = false;
+    let catchSyncQueued = false;
+    let weatherTabLoaded = false;
+    let jszipPromise = null;
+
+    function isDataUrl(value) {
+      return typeof value === 'string' && value.indexOf('data:image/') === 0;
+    }
+
+    function newRecordId(prefix) {
+      const raw = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      return prefix + raw;
+    }
+
+    function idbRequest(storeName, mode, run) {
+      return new Promise((resolve) => {
+        if (!idb) return resolve(null);
+        try {
+          const tx = idb.transaction(storeName, mode);
+          const store = tx.objectStore(storeName);
+          const req = run(store);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function getPhotoBlob(photoId) {
+      if (!photoId) return Promise.resolve(null);
+      return idbRequest('photos', 'readonly', (store) => store.get(photoId)).then((row) => (row && row.blob) || null);
+    }
+
+    async function rememberPhoto(photoId, source) {
+      let blob = null;
+      if (source instanceof Blob) blob = source;
+      else if (isDataUrl(source)) blob = dataUrlToBlob(source);
+      if (!blob) return false;
+      const ok = await new Promise((resolve) => {
+        if (!idb) return resolve(false);
+        try {
+          const tx = idb.transaction('photos', 'readwrite');
+          tx.objectStore('photos').put({ id: photoId, blob });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+      if (!ok) return false;
+      const prev = photoUrlCache.get(photoId);
+      if (prev) URL.revokeObjectURL(prev);
+      photoUrlCache.set(photoId, URL.createObjectURL(blob));
+      return true;
+    }
+
+    function photoSrc(record) {
+      if (!record) return '';
+      if (record.photoId && photoUrlCache.has(record.photoId)) return photoUrlCache.get(record.photoId);
+      if (typeof record.photo === 'string' && record.photo) return record.photo;
+      return '';
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error || new Error('read'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function recordPhotoDataUrl(record) {
+      if (!record) return '';
+      if (isDataUrl(record.photo)) return record.photo;
+      if (!record.photoId) return '';
+      const blob = await getPhotoBlob(record.photoId);
+      if (!blob) return '';
+      return blobToDataUrl(blob);
+    }
+
+    async function hydrateRecord(record, fallbackId) {
+      if (!record || typeof record !== 'object') return;
+      if (!record.updatedAt && record.timestamp) record.updatedAt = record.timestamp;
+      if (record.photoId) {
+        const blob = await getPhotoBlob(record.photoId);
+        if (blob) {
+          const prev = photoUrlCache.get(record.photoId);
+          if (prev) URL.revokeObjectURL(prev);
+          photoUrlCache.set(record.photoId, URL.createObjectURL(blob));
+          if (isDataUrl(record.photo)) delete record.photo;
+          return;
+        }
+      }
+      if (isDataUrl(record.photo)) {
+        const id = record.photoId || fallbackId;
+        const ok = await rememberPhoto(id, record.photo);
+        if (ok) {
+          record.photoId = id;
+          delete record.photo;
+        }
+      }
+    }
+
+    async function hydrateStoredPhotos(data) {
+      const catches = Array.isArray(data.catches) ? data.catches : [];
+      const checkins = Array.isArray(data.checkins) ? data.checkins : [];
+      for (let i = 0; i < catches.length; i++) await hydrateRecord(catches[i], 'ph_' + (catches[i].id || ('c' + i)));
+      for (let i = 0; i < checkins.length; i++) await hydrateRecord(checkins[i], 'ph_' + (checkins[i].id || ('k' + i)));
+      if (data.wsdLicence) {
+        const who = currentUser && currentUser.username ? currentUser.username.trim().toLowerCase() : 'angler';
+        await hydrateRecord(data.wsdLicence, 'ph_lic_' + who);
+      }
+    }
+
+    function setCatchSyncStatus(message) {
+      catchSyncMessage = message;
+      const el = document.getElementById('catch-sync-status');
+      if (el) el.textContent = message;
+    }
+
+    function cloudAuthForCurrentUser() {
+      if (!currentUser || !cloudAuth) return null;
+      if (cloudAuth.usernameKey !== currentUser.username.trim().toLowerCase()) return null;
+      if (!cloudAuth.passwordHash) return null;
+      return cloudAuth;
+    }
+
+    async function buildSyncPayload() {
+      const changes = [];
+      const knownPhotoIds = [];
+      const catches = userData.catches || [];
+      for (let i = 0; i < catches.length; i++) {
+        const item = catches[i];
+        if (!item || !item.id) continue;
+        const change = {
+          clientId: item.id,
+          speciesId: item.speciesId || '',
+          speciesName: item.speciesName || '',
+          cantonese: item.cantonese || '',
+          tier: item.tier || 1,
+          rarity: item.rarity || '',
+          length: item.length || 0,
+          weight: item.weight || 0,
+          spotId: item.spotId || '',
+          spotName: item.spotName || '',
+          bait: item.bait || '',
+          telemetry: item.telemetry || {},
+          timestamp: item.timestamp || item.updatedAt || new Date().toISOString(),
+          updatedAt: item.updatedAt || item.timestamp || new Date().toISOString()
+        };
+        const ready = !!(photoSrc(item) || item.photoId);
+        if (ready) knownPhotoIds.push(item.id);
+        if (ready && !item.cloudPhotoSynced) {
+          const dataUrl = await recordPhotoDataUrl(item);
+          if (dataUrl && dataUrl.length <= 600000 && dataUrl.indexOf('data:image/jpeg;base64,') === 0) {
+            change.photoData = dataUrl;
+          } else if (dataUrl) {
+            item.cloudPhotoSynced = true;
+            item.photoKeptLocal = true;
+          }
+        }
+        changes.push(change);
+      }
+      return { changes, knownPhotoIds };
+    }
+
+    function mergeRemoteCatch(local, remote) {
+      const localTime = Date.parse((local && (local.updatedAt || local.timestamp)) || 0);
+      const remoteTime = Date.parse(remote.updatedAt || remote.timestamp || 0);
+      if (local && Number.isFinite(localTime) && Number.isFinite(remoteTime) && localTime > remoteTime) return local;
+      const next = {
+        id: remote.clientId,
+        speciesId: remote.speciesId || '',
+        speciesName: remote.speciesName || '',
+        cantonese: remote.cantonese || '',
+        tier: Number(remote.tier) || 1,
+        rarity: remote.rarity || '',
+        length: Number(remote.length) || 0,
+        weight: Number(remote.weight) || 0,
+        spotId: remote.spotId || '',
+        spotName: remote.spotName || '',
+        bait: remote.bait || '',
+        timestamp: remote.timestamp || remote.updatedAt,
+        updatedAt: remote.updatedAt || remote.timestamp,
+        telemetry: remote.telemetry && typeof remote.telemetry === 'object' ? remote.telemetry : {},
+        photoId: (local && local.photoId) || ('ph_' + remote.clientId),
+        cloudPhotoSynced: !!remote.hasPhoto || !!(local && local.cloudPhotoSynced)
+      };
+      if (local && isDataUrl(local.photo) && !photoUrlCache.has(next.photoId)) next.photo = local.photo;
+      if (local && local.photoKeptLocal) next.photoKeptLocal = true;
+      return next;
+    }
+
+    async function absorbRemoteCatches(remoteList) {
+      const remote = Array.isArray(remoteList) ? remoteList : [];
+      const local = Array.isArray(userData.catches) ? userData.catches : [];
+      const localById = {};
+      local.forEach((item) => { if (item && item.id) localById[item.id] = item; });
+      const merged = [];
+      const seen = {};
+      for (let i = 0; i < remote.length; i++) {
+        const row = remote[i];
+        if (!row || !row.clientId) continue;
+        const next = mergeRemoteCatch(localById[row.clientId], row);
+        if (row.photoData) {
+          const ok = await rememberPhoto(next.photoId, row.photoData);
+          if (ok) {
+            delete next.photo;
+            next.cloudPhotoSynced = true;
+          } else {
+            next.photo = row.photoData;
+          }
+        }
+        merged.push(next);
+        seen[row.clientId] = true;
+      }
+      local.forEach((item) => {
+        if (item && item.id && !seen[item.id]) merged.push(item);
+      });
+      merged.sort((a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0));
+      userData.catches = merged;
+    }
+
+    async function syncCatchLog() {
+      const auth = cloudAuthForCurrentUser();
+      if (!auth) {
+        setCatchSyncStatus('Saved on this phone. Log in again to sync the catch log and trophy room.');
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setCatchSyncStatus('Saved on this phone. Cloud sync runs when you are back online.');
+        return;
+      }
+      if (catchSyncing) {
+        catchSyncQueued = true;
+        return;
+      }
+      catchSyncing = true;
+      setCatchSyncStatus('Syncing catch log…');
+      try {
+        const payload = await buildSyncPayload();
+        const data = await cloudRpc('sync_angler_catches', {
+          p_username_key: auth.usernameKey,
+          p_password_hash: auth.passwordHash,
+          p_changes: payload.changes,
+          p_known_photo_ids: payload.knownPhotoIds
+        });
+        await absorbRemoteCatches(data && data.catches);
+        saveUserData();
+        if (typeof renderProfile === 'function') renderProfile();
+        const kept = (userData.catches || []).some((item) => item && item.photoKeptLocal);
+        setCatchSyncStatus(kept
+          ? 'Catch log synced. One photo stayed on this phone because it was too large for the cloud copy.'
+          : 'Catch log and trophy room synced to this cloud account. A copy stays on this phone.');
+      } catch {
+        setCatchSyncStatus('Saved on this phone. Cloud sync will retry when you are online.');
+      } finally {
+        catchSyncing = false;
+        if (catchSyncQueued) {
+          catchSyncQueued = false;
+          syncCatchLog();
+        }
+      }
+    }
+
+    function loadJSZip() {
+      if (typeof JSZip !== 'undefined') return Promise.resolve(true);
+      if (jszipPromise) return jszipPromise;
+      jszipPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = JSZIP_URL;
+        script.async = true;
+        script.onload = () => resolve(typeof JSZip !== 'undefined');
+        script.onerror = () => {
+          jszipPromise = null;
+          resolve(false);
+        };
+        document.head.appendChild(script);
+      });
+      return jszipPromise;
+    }
+
+    window.addEventListener('online', () => {
+      if (currentUser) syncCatchLog();
+    });
 
     // =========================================================================
     // 2. AUTHENTICATION & SESSION LIFECYCLE
@@ -2124,6 +2464,7 @@
           }
         }
         rememberRecentAccount(account);
+        cloudAuth = persistCloudAuth(key, hash);
         localStorage.setItem(SESSION_KEY, key);
         await enterApp(account);
         renderSavedAccounts();
@@ -2140,6 +2481,8 @@
 
     function signOutAccount() {
       localStorage.removeItem(SESSION_KEY);
+      clearCloudAuth();
+      cloudAuth = null;
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
@@ -2151,6 +2494,7 @@
 
     async function initApp() {
       renderSavedAccounts();
+      cloudAuth = loadCloudAuth();
       await openIDB();
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
@@ -2184,6 +2528,9 @@
         combos: Array.isArray(loaded.combos) ? loaded.combos : []
       };
 
+      await hydrateStoredPhotos(userData);
+      saveUserData();
+
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('topbar-username').textContent = account.username;
@@ -2195,9 +2542,7 @@
       initHKMap();
       renderMapAndList();
       renderProfile();
-      fetchLiveHKWeather(false);
-      fetchHKOData();
-      fetchHKOTides('QUB');
+      syncCatchLog();
     }
 
     // =========================================================================
@@ -2789,7 +3134,7 @@
         });
         renderSpeciesView();
       } else if (tab === 'weather') {
-        updateWeatherAdvisor();
+        ensureLiveWeather();
       } else if (tab === 'feed') {
         loadCommunityFeed();
       } else if (tab === 'profile') {
@@ -3230,6 +3575,43 @@
     // =========================================================================
     let pendingCheckinPhoto = null;
     let pendingCatchPhoto = null;
+    let checkinPreviewUrl = '';
+    let catchPreviewUrl = '';
+    let feedPreviewUrl = '';
+
+    function showPhotoPreview(kind, blob) {
+      const url = URL.createObjectURL(blob);
+      if (kind === 'checkin') {
+        if (checkinPreviewUrl) URL.revokeObjectURL(checkinPreviewUrl);
+        checkinPreviewUrl = url;
+        pendingCheckinPhoto = blob;
+        const prev = document.getElementById('checkin-photo-preview');
+        prev.src = url;
+        prev.classList.remove('hidden');
+        document.getElementById('checkin-photo-drop').classList.add('has-photo');
+        document.getElementById('checkin-photo-hint').textContent = '✓ Photo Attached (Tap to Replace)';
+        document.getElementById('btn-submit-checkin').disabled = false;
+      } else if (kind === 'feed') {
+        if (feedPreviewUrl) URL.revokeObjectURL(feedPreviewUrl);
+        feedPreviewUrl = url;
+        pendingFeedPhoto = blob;
+        const prev = document.getElementById('feed-photo-preview');
+        prev.src = url;
+        prev.classList.remove('hidden');
+        document.getElementById('feed-photo-drop').classList.add('has-photo');
+        document.getElementById('feed-photo-hint').textContent = '✓ Photo attached (tap to replace)';
+      } else {
+        if (catchPreviewUrl) URL.revokeObjectURL(catchPreviewUrl);
+        catchPreviewUrl = url;
+        pendingCatchPhoto = blob;
+        const prev = document.getElementById('catch-photo-preview');
+        prev.src = url;
+        prev.classList.remove('hidden');
+        document.getElementById('catch-photo-drop').classList.add('has-photo');
+        document.getElementById('catch-photo-hint').textContent = '✓ Catch Photo Attached';
+        validateCatchForm();
+      }
+    }
 
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
@@ -3250,7 +3632,10 @@
             const c = document.createElement('canvas');
             c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL('image/jpeg', 0.78));
+            c.toBlob((blob) => {
+              if (!blob) reject(new Error('compress'));
+              else resolve(blob);
+            }, 'image/jpeg', 0.78);
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -3264,31 +3649,8 @@
       const file = input.files && input.files[0];
       if (!file) return;
       try {
-        const dataUrl = await compressPhoto(file);
-        if (kind === 'checkin') {
-          pendingCheckinPhoto = dataUrl;
-          const prev = document.getElementById('checkin-photo-preview');
-          prev.src = dataUrl;
-          prev.classList.remove('hidden');
-          document.getElementById('checkin-photo-drop').classList.add('has-photo');
-          document.getElementById('checkin-photo-hint').textContent = '✓ Photo Attached (Tap to Replace)';
-          document.getElementById('btn-submit-checkin').disabled = false;
-        } else if (kind === 'feed') {
-          pendingFeedPhoto = dataUrl;
-          const prev = document.getElementById('feed-photo-preview');
-          prev.src = dataUrl;
-          prev.classList.remove('hidden');
-          document.getElementById('feed-photo-drop').classList.add('has-photo');
-          document.getElementById('feed-photo-hint').textContent = '✓ Photo attached (tap to replace)';
-        } else {
-          pendingCatchPhoto = dataUrl;
-          const prev = document.getElementById('catch-photo-preview');
-          prev.src = dataUrl;
-          prev.classList.remove('hidden');
-          document.getElementById('catch-photo-drop').classList.add('has-photo');
-          document.getElementById('catch-photo-hint').textContent = '✓ Catch Photo Attached';
-          validateCatchForm();
-        }
+        const blob = await compressPhoto(file);
+        showPhotoPreview(kind, blob);
       } catch {
         showToast('Could not read image file.');
       }
@@ -3307,18 +3669,24 @@
       document.getElementById('modal-checkin').classList.remove('hidden');
     }
 
-    function submitCheckin() {
+    async function submitCheckin() {
       const spot = getAllSpots().find(s => s.id === activeSpotId);
       if (!spot || !pendingCheckinPhoto) return;
-      userData.checkins.unshift({
-        id: 'chk_' + Date.now(),
+      const id = newRecordId('chk_');
+      const photoId = 'ph_' + id;
+      const record = {
+        id,
         spotId: spot.id,
         spotName: spot.name,
         district: spot.district,
-        photo: pendingCheckinPhoto,
+        photoId,
         notes: document.getElementById('checkin-notes').value.trim(),
-        timestamp: new Date().toISOString()
-      });
+        timestamp: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      const stored = await rememberPhoto(photoId, pendingCheckinPhoto);
+      if (!stored) record.photo = await blobToDataUrl(pendingCheckinPhoto);
+      userData.checkins.unshift(record);
       saveUserData();
       closeModal('modal-checkin');
       renderMapAndList();
@@ -3378,10 +3746,11 @@
       if (!sp || !pendingCatchPhoto || len <= 0) return;
       const bait = document.getElementById('catch-bait').value.trim();
       const share = !!(document.getElementById('catch-share-feed') && document.getElementById('catch-share-feed').checked);
-      const photo = pendingCatchPhoto;
-
-      userData.catches.unshift({
-        id: 'cat_' + Date.now(),
+      const photoBlob = pendingCatchPhoto;
+      const id = newRecordId('cat_');
+      const photoId = 'ph_' + id;
+      const record = {
+        id,
         speciesId: sp.id,
         speciesName: sp.name,
         cantonese: sp.cantonese,
@@ -3392,8 +3761,10 @@
         spotId: spot ? spot.id : '',
         spotName: spot ? spot.name : 'Hong Kong',
         bait: bait || 'Lure / Bait',
-        photo: photo,
+        photoId,
         timestamp: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        cloudPhotoSynced: false,
         telemetry: {
           temp: liveTelemetry.temp,
           wind: liveTelemetry.wind,
@@ -3401,8 +3772,12 @@
           moon: liveTelemetry.moonPhase,
           hour: new Date().getHours()
         }
-      });
+      };
+      const stored = await rememberPhoto(photoId, photoBlob);
+      if (!stored) record.photo = await blobToDataUrl(photoBlob);
+      userData.catches.unshift(record);
       saveUserData();
+      syncCatchLog();
       closeModal('modal-catch');
       renderProfile();
       if (!share) {
@@ -3417,7 +3792,7 @@
           size_cm: len,
           spot_name: spot ? spot.name : '',
           notes: bait,
-          photoDataUrl: photo
+          photoDataUrl: photoBlob
         });
         showToast(`Logged ${len}cm ${sp.name} and shared it to the community.`);
         if (currentTab === 'feed') loadCommunityFeed();
@@ -3440,6 +3815,8 @@
     let feedKind = 'catch';
     let pendingFeedPhoto = null;
     let feedLoadToken = 0;
+    let feedPosts = [];
+    let feedHasMore = false;
 
     function loadFeedSdk() {
       if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
@@ -3499,12 +3876,16 @@
     function newFeedPhotoPath() {
       const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
         ? crypto.randomUUID()
-        : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+            const rnd = Math.random() * 16 | 0;
+            const val = ch === 'x' ? rnd : (rnd & 0x3 | 0x8);
+            return val.toString(16);
+          });
       return 'posts/' + id + '.jpg';
     }
 
-    async function uploadFeedPhoto(client, dataUrl) {
-      const blob = dataUrlToBlob(dataUrl);
+    async function uploadFeedPhoto(client, source) {
+      const blob = source instanceof Blob ? source : dataUrlToBlob(source);
       const path = newFeedPhotoPath();
       const { error } = await client.storage.from('catch-photos').upload(path, blob, {
         contentType: blob.type || 'image/jpeg',
@@ -3523,30 +3904,24 @@
       if (kind !== 'catch' && kind !== 'event' && kind !== 'checkin') throw new Error('Choose catch, event, or check-in.');
       if ((kind === 'catch' || kind === 'checkin') && !fields.photoDataUrl) throw new Error('A photo is required.');
 
+      const auth = cloudAuthForCurrentUser();
+      if (!auth) throw new Error('Log in again before sharing.');
       let photoPath = null;
-      let photoUrl = null;
       if (fields.photoDataUrl) {
         const uploaded = await uploadFeedPhoto(client, fields.photoDataUrl);
         photoPath = uploaded.path;
-        photoUrl = uploaded.url;
       }
-
-      const row = {
-        author_username: String(currentUser.username).slice(0, 80),
-        kind
-      };
-      if (fields.title) row.title = String(fields.title).slice(0, 80);
-      if (fields.notes) row.notes = String(fields.notes).slice(0, 500);
-      if (fields.species) row.species = String(fields.species).slice(0, 80);
-      if (fields.spot_name) row.spot_name = String(fields.spot_name).slice(0, 80);
-      if (fields.size_cm != null && fields.size_cm !== '' && Number.isFinite(Number(fields.size_cm))) {
-        row.size_cm = Number(fields.size_cm);
-      }
-      if (photoPath) row.photo_path = photoPath;
-      if (photoUrl) row.photo_url = photoUrl;
-
-      const { error } = await client.from('feed_posts').insert(row).select('id');
-      if (error) throw error;
+      await cloudRpc('create_feed_post', {
+        p_username_key: auth.usernameKey,
+        p_password_hash: auth.passwordHash,
+        p_kind: kind,
+        p_title: fields.title || '',
+        p_notes: fields.notes || '',
+        p_species: fields.species || '',
+        p_size_cm: fields.size_cm == null || fields.size_cm === '' || !Number.isFinite(Number(fields.size_cm)) ? null : Number(fields.size_cm),
+        p_spot_name: fields.spot_name || '',
+        p_photo_path: photoPath
+      });
     }
 
     function feedPhotoSrc(post) {
@@ -3597,6 +3972,8 @@
         const img = document.createElement('img');
         img.className = 'feed-photo';
         img.alt = post.title || post.species || 'Community photo';
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = src;
         img.tabIndex = 0;
         img.setAttribute('role', 'button');
@@ -3660,8 +4037,47 @@
         notes.textContent = post.notes;
         body.appendChild(notes);
       }
+      if (canDeleteFeedPost(post)) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'feed-delete';
+        del.textContent = 'Delete post';
+        del.addEventListener('click', () => deleteOwnFeedPost(post));
+        body.appendChild(del);
+      }
       card.appendChild(body);
       return card;
+    }
+
+    function canDeleteFeedPost(post) {
+      if (!currentUser || !post) return false;
+      const me = currentUser.username.trim().toLowerCase();
+      const author = String(post.author_username || '').trim().toLowerCase();
+      if (!me || author !== me) return false;
+      if (post.author_account_id && currentUser.id && post.author_account_id !== currentUser.id) return false;
+      return true;
+    }
+
+    async function deleteOwnFeedPost(post) {
+      const auth = cloudAuthForCurrentUser();
+      if (!auth) {
+        showToast('Log in again to delete this post.');
+        return;
+      }
+      if (!window.confirm('Delete this post from the community feed?')) return;
+      try {
+        await cloudRpc('delete_own_feed_post', {
+          p_username_key: auth.usernameKey,
+          p_password_hash: auth.passwordHash,
+          p_post_id: post.id
+        });
+        showToast('Post deleted.');
+        await loadCommunityFeed();
+      } catch (err) {
+        const msg = String((err && err.message) || '');
+        if (/NOT_OWNER/i.test(msg)) showToast('You can only delete your own posts.');
+        else showToast('Could not delete that post.');
+      }
     }
 
     function setFeedLead() {
@@ -3712,6 +4128,8 @@
       list.replaceChildren();
       if (!posts.length) {
         showFeedMessage('No community posts yet. Share a catch or a session from the water.', true);
+        const more = document.getElementById('feed-more-wrap');
+        if (more) more.classList.add('hidden');
         return;
       }
       status.classList.add('hidden');
@@ -3719,30 +4137,71 @@
       posts.forEach((post) => {
         try { list.appendChild(renderFeedCard(post)); } catch {}
       });
+      const more = document.getElementById('feed-more-wrap');
+      if (more) more.classList.toggle('hidden', !feedHasMore);
+    }
+
+    async function fetchFeedPage(reset) {
+      const token = feedLoadToken;
+      const client = await getFeedClient();
+      if (token !== feedLoadToken) return;
+      if (!client) throw new Error('Community feed is offline right now.');
+      const from = reset ? 0 : feedPosts.length;
+      const { data, error } = await client
+        .from('feed_posts')
+        .select('id,author_username,author_account_id,kind,title,notes,species,size_cm,spot_name,photo_path,photo_url,created_at')
+        .order('created_at', { ascending: false })
+        .range(from, from + FEED_PAGE_SIZE - 1);
+      if (token !== feedLoadToken) return;
+      if (error) throw error;
+      const page = Array.isArray(data) ? data : [];
+      const seen = {};
+      feedPosts.forEach((post) => { if (post && post.id) seen[post.id] = true; });
+      const fresh = reset ? page : page.filter((post) => post && !seen[post.id]);
+      feedPosts = reset ? fresh : feedPosts.concat(fresh);
+      feedHasMore = page.length === FEED_PAGE_SIZE;
+      renderCommunityFeed(feedPosts);
     }
 
     async function loadCommunityFeed() {
       const token = ++feedLoadToken;
       const list = document.getElementById('feed-list');
       const hadCards = !!(list && list.children.length);
+      feedPosts = [];
+      feedHasMore = false;
+      const more = document.getElementById('feed-more-wrap');
+      if (more) more.classList.add('hidden');
       setFeedLead();
       showFeedMessage(hadCards ? 'Refreshing…' : 'Loading community posts…');
       try {
-        const client = await getFeedClient();
+        await fetchFeedPage(true);
         if (token !== feedLoadToken) return;
-        if (!client) throw new Error('Community feed is offline right now.');
-        const { data, error } = await client
-          .from('feed_posts')
-          .select('id,author_username,kind,title,notes,species,size_cm,spot_name,photo_path,photo_url,created_at')
-          .order('created_at', { ascending: false })
-          .limit(50);
-        if (token !== feedLoadToken) return;
-        if (error) throw error;
-        renderCommunityFeed(Array.isArray(data) ? data : []);
       } catch (err) {
         if (token !== feedLoadToken) return;
         if (!hadCards && list) list.replaceChildren();
+        const moreWrap = document.getElementById('feed-more-wrap');
+        if (moreWrap) moreWrap.classList.add('hidden');
         showFeedError(feedErrorText(err, "Couldn't load the community feed. Catches saved on this phone are unchanged."));
+      }
+    }
+
+    async function loadOlderFeedPosts() {
+      if (!feedHasMore) return;
+      const btn = document.getElementById('btn-feed-more');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Loading…';
+      }
+      const token = feedLoadToken;
+      try {
+        await fetchFeedPage(false);
+      } catch (err) {
+        if (token === feedLoadToken) showToast(feedErrorText(err, 'Could not load older posts.'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Load older posts';
+        }
       }
     }
 
@@ -3943,7 +4402,7 @@
       const badge = document.getElementById('licence-status-badge');
       const view = document.getElementById('licence-wallet-view');
 
-      if (!lic.number && !lic.photo) {
+      if (!lic.number && !photoSrc(lic)) {
         badge.className = 'badge badge-slate';
         badge.textContent = 'Not Added';
         view.innerHTML = `<div style="font-size:12px;color:var(--muted);">Store your HK WSD Reservoir Fishing Licence number &amp; screenshot for 1-tap offline ranger checks.</div>`;
@@ -3957,13 +4416,19 @@
       badge.className = daysLeft !== null && daysLeft < 0 ? 'badge badge-red' : 'badge badge-emerald';
       badge.textContent = daysLeft !== null ? (daysLeft < 0 ? 'Expired' : `${daysLeft}d Valid`) : 'Saved Offline';
 
+      const licSrc = photoSrc(lic);
       view.innerHTML = `
-        ${lic.photo ? `<img src="${lic.photo}" class="licence-card-preview" alt="WSD Licence" onclick="openLightbox('${lic.photo}', 'HK WSD Reservoir Fishing Licence')" />` : ''}
+        ${licSrc ? `<img class="licence-card-preview" alt="WSD Licence" />` : ''}
         <div class="info-row emerald">
           <strong>Licence No: ${lic.number || 'Saved Image'}</strong>
           ${lic.expiry ? `Expires: ${lic.expiry} (${daysLeft >= 0 ? daysLeft + ' days remaining' : 'EXPIRED'})` : 'Offline Ready'}
         </div>
       `;
+      const licImg = view.querySelector('img');
+      if (licImg && licSrc) {
+        licImg.src = licSrc;
+        licImg.addEventListener('click', () => openLightbox(licImg.src, 'HK WSD Reservoir Fishing Licence'));
+      }
     }
 
     function toggleLicenceEditor() {
@@ -3982,14 +4447,24 @@
       document.getElementById('lic-photo-hint').textContent = '✓ Licence Image Ready';
     }
 
-    function saveWsdLicence() {
+    async function saveWsdLicence() {
       const num = document.getElementById('lic-number-input').value.trim();
       const exp = document.getElementById('lic-expiry-input').value;
-      userData.wsdLicence = {
+      const previous = userData.wsdLicence || {};
+      const next = {
         number: num,
         expiry: exp,
-        photo: pendingLicencePhoto || (userData.wsdLicence && userData.wsdLicence.photo) || ''
+        photoId: previous.photoId || ''
       };
+      if (isDataUrl(previous.photo)) next.photo = previous.photo;
+      if (pendingLicencePhoto) {
+        const photoId = 'ph_lic_' + (currentUser && currentUser.username ? currentUser.username.trim().toLowerCase() : 'angler');
+        const stored = await rememberPhoto(photoId, pendingLicencePhoto);
+        next.photoId = photoId;
+        if (!stored) next.photo = await blobToDataUrl(pendingLicencePhoto);
+        else delete next.photo;
+      }
+      userData.wsdLicence = next;
       pendingLicencePhoto = null;
       saveUserData();
       document.getElementById('licence-editor').classList.add('hidden');
@@ -4000,17 +4475,20 @@
     function openLicenceFlash() {
       const lic = userData.wsdLicence || {};
       const box = document.getElementById('licence-flash-content');
-      if (!lic.number && !lic.photo) {
+      const flashSrc = photoSrc(lic);
+      if (!lic.number && !flashSrc) {
         box.innerHTML = `<div class="info-row amber"><strong>No WSD Licence Saved Yet</strong>Go to <b>Profile → HK WSD e-Licence Wallet</b> to save your licence number or screenshot for instant offline display.</div>`;
       } else {
         box.innerHTML = `
-          ${lic.photo ? `<img src="${lic.photo}" style="width:100%;border-radius:12px;margin-bottom:12px;" alt="WSD Licence" />` : ''}
+          ${flashSrc ? `<img style="width:100%;border-radius:12px;margin-bottom:12px;" alt="WSD Licence" />` : ''}
           <div class="info-row emerald">
             <strong>Angler: ${currentUser ? currentUser.username : 'HK Angler'}</strong>
             Licence No: <b>${lic.number || 'See Image'}</b><br/>
             Expiry Date: <b>${lic.expiry || 'Verified'}</b>
           </div>
         `;
+        const flashImg = box.querySelector('img');
+        if (flashImg && flashSrc) flashImg.src = flashSrc;
       }
       document.getElementById('modal-licence-flash').classList.remove('hidden');
     }
@@ -4071,6 +4549,7 @@
       }
 
       renderLicenceWallet();
+      setCatchSyncStatus(catchSyncMessage);
 
       // Pokedex Grid
       document.getElementById('pokedex-grid').innerHTML = HK_SPECIES.map(sp => {
@@ -4082,7 +4561,7 @@
       const catchListEl = document.getElementById('catch-log-list');
       catchListEl.innerHTML = catches.length ? catches.map(c => `
         <div class="log-photo-card">
-          <img src="${c.photo}" class="log-photo-thumb" alt="${c.speciesName}" onclick="openLightbox('${c.photo}', '${c.speciesName} — ${c.length}cm (${c.spotName})')" />
+          <img ${photoSrc(c) ? `src="${photoSrc(c)}"` : ''} class="log-photo-thumb" alt="${c.speciesName}" onclick="openLightbox(this.src, '${c.speciesName} — ${c.length}cm (${c.spotName})')" />
           <div style="flex:1;min-width:0;">
             <div style="font-weight:800;font-size:13px;">${c.speciesName} (${c.cantonese}) • ${c.length} cm</div>
             <div style="font-size:11px;color:var(--teal);">${c.spotName} • ${c.weight} kg</div>
@@ -4095,7 +4574,7 @@
       const visitListEl = document.getElementById('visited-log-list');
       visitListEl.innerHTML = checkins.length ? checkins.map(v => `
         <div class="log-photo-card">
-          <img src="${v.photo}" class="log-photo-thumb" alt="${v.spotName}" onclick="openLightbox('${v.photo}', '${v.spotName}')" />
+          <img ${photoSrc(v) ? `src="${photoSrc(v)}"` : ''} class="log-photo-thumb" alt="${v.spotName}" onclick="openLightbox(this.src, '${v.spotName}')" />
           <div style="flex:1;min-width:0;">
             <div style="font-weight:800;font-size:13px;">${v.spotName}</div>
             <div style="font-size:11px;color:var(--emerald);">${v.district} • ${new Date(v.timestamp).toLocaleDateString()}</div>
@@ -4142,7 +4621,7 @@
       `;
       list.innerHTML =
         row('1. Secure HTTPS Host', isSecure && !isBlob, 'HTTPS Ready', 'Deploy to GitHub/Netlify') +
-        row('2. ./manifest.json (v9)', manifestOk, 'Valid WebAPK', 'Export & Unzip') +
+        row('2. ./manifest.json (' + PWA_CACHE + ')', manifestOk, 'Valid WebAPK', 'Export & Unzip') +
         row('3. PNG App Icons (192/512)', iconsOk, 'Verified PNGs', 'Export & Unzip') +
         row('4. Service Worker (./sw.js)', swOk, 'Registered', 'Active on HTTPS');
     }
@@ -4185,85 +4664,36 @@
       });
     }
 
+    async function fetchTextAsset(path) {
+      const res = await fetch(path, { cache: 'no-store' });
+      if (!res.ok) throw new Error('missing');
+      return res.text();
+    }
+
     async function exportNetlifyZip() {
-      if (typeof JSZip === 'undefined') {
-        return showToast('JSZip library failed to load. Check internet connection.');
+      const loaded = await loadJSZip();
+      if (!loaded) return showToast('JSZip library failed to load. Check internet connection.');
+      let indexHtml, page404, manifestText, swCode, netlifyToml;
+      try {
+        [indexHtml, page404, manifestText, swCode, netlifyToml] = await Promise.all([
+          fetchTextAsset('./index.html'),
+          fetchTextAsset('./404.html'),
+          fetchTextAsset('./manifest.json'),
+          fetchTextAsset('./sw.js'),
+          fetchTextAsset('./netlify.toml')
+        ]);
+      } catch {
+        return showToast('Export could not read the app files. Reload and try again.');
       }
-      if (!CLEAN_EXPORT_HTML || !CLEAN_EXPORT_HTML.includes('</html>')) {
-        return showToast('Export verification failed — reload and try again.');
+      if (!indexHtml.includes('</html>') || !swCode.includes(PWA_CACHE) || !manifestText.includes(PWA_CACHE)) {
+        return showToast('Export version check failed. Reload and try again.');
       }
 
       const zip = new JSZip();
-      zip.file('index.html', CLEAN_EXPORT_HTML);
-      zip.file('404.html', CLEAN_EXPORT_HTML);
-
-      // Relative-path manifest works on BOTH GitHub Pages (/repo-name/) and Netlify (/)
-      const manifest = {
-        id: './?pwa=hk-angler-v9',
-        name: 'HK Angler',
-        short_name: 'HK Angler',
-        description: 'Hong Kong Saltwater, Offshore & WSD Reservoir Fishing Companion',
-        lang: 'en',
-        start_url: './index.html',
-        scope: './',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#0b1320',
-        theme_color: '#0b1320',
-        icons: [
-          { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: './icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      };
-      zip.file('manifest.json', JSON.stringify(manifest, null, 2));
-
-      // Clean same-origin relative Service Worker (works in /hk-angler/ subpath & root /)
-      const swCode = `const CACHE = 'hk-angler-v9';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))));
-  self.skipWaiting();
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (res && res.ok && res.status === 200) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match(e.request))
-  );
-});`;
+      zip.file('index.html', indexHtml);
+      zip.file('404.html', page404);
+      zip.file('manifest.json', manifestText);
       zip.file('sw.js', swCode);
-
-      const netlifyToml = `[[headers]]
-  for = "/manifest.json"
-  [headers.values]
-    Content-Type = "application/manifest+json; charset=utf-8"
-    Access-Control-Allow-Origin = "*"
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Content-Type = "application/javascript; charset=utf-8"
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/*.png"
-  [headers.values]
-    Content-Type = "image/png"
-    Access-Control-Allow-Origin = "*"
-`;
       zip.file('netlify.toml', netlifyToml);
 
       const [icon192, icon512, iconMask512] = await Promise.all([
@@ -4285,13 +4715,24 @@ self.addEventListener('fetch', e => {
       a.remove();
       URL.revokeObjectURL(url);
 
-      const kb = Math.round(CLEAN_EXPORT_HTML.length / 1024);
-      showToast(`Exported hk-angler-web-bundle.zip (7 files, index.html: ${kb} KB)!`);
+      const kb = Math.round(indexHtml.length / 1024);
+      showToast(`Exported hk-angler-web-bundle.zip (${PWA_CACHE}, 8 files, index.html: ${kb} KB)!`);
     }
 
-    function exportAccountBackup() {
+    async function exportAccountBackup() {
       if (!currentUser) return;
-      const payload = { username: currentUser.username, exportedAt: new Date().toISOString(), data: userData };
+      const data = JSON.parse(JSON.stringify(storageSnapshot()));
+      const attach = async (record) => {
+        if (!record) return;
+        if (!isDataUrl(record.photo)) {
+          const dataUrl = await recordPhotoDataUrl(record);
+          if (dataUrl) record.photo = dataUrl;
+        }
+      };
+      for (const item of data.catches || []) await attach(item);
+      for (const item of data.checkins || []) await attach(item);
+      await attach(data.wsdLicence);
+      const payload = { username: currentUser.username, exportedAt: new Date().toISOString(), data };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4308,14 +4749,16 @@ self.addEventListener('fetch', e => {
       const file = input.files && input.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed.data) throw new Error('Invalid');
           userData = parsed.data;
+          await hydrateStoredPhotos(userData);
           saveUserData();
           renderMapAndList();
           renderProfile();
+          syncCatchLog();
           showToast('Account backup restored!');
         } catch {
           showToast('Invalid backup JSON file.');
@@ -4857,49 +5300,210 @@ self.addEventListener('fetch', e => {
       }
     }
 
-    function fetchHKOTides(station) {
-      const now = new Date();
-      const pts = [];
-      const phaseShift = { QUB: 0, TPK: 0.4, TAO: 1.1, WAG: -0.3, SPW: 0.7, CLK: 1.0 }[station] || 0;
-      for (let h = 0; h <= 24; h++) {
-        const height = Number((1.35 + 0.75 * Math.sin(((h + phaseShift) / 6.2) * Math.PI)).toFixed(2));
-        pts.push({ hour: h, height });
+    function ensureLiveWeather() {
+      if (weatherTabLoaded) {
+        updateWeatherAdvisor();
+        return;
       }
-      const curH = now.getHours() + now.getMinutes() / 60;
+      weatherTabLoaded = true;
+      updateWeatherAdvisor();
+      fetchLiveHKWeather(false);
+      fetchHKOData();
+      const station = document.getElementById('tide-station-select');
+      fetchHKOTides(station ? station.value : 'QUB');
+    }
+
+    function hongKongNow() {
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Hong_Kong',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        hourCycle: 'h23'
+      });
+      const parts = {};
+      fmt.formatToParts(new Date()).forEach((part) => { parts[part.type] = part.value; });
+      return {
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+        hour: Number(parts.hour),
+        minute: Number(parts.minute)
+      };
+    }
+
+    function tideHeightAt(byHour, t) {
+      const x = Math.min(24, Math.max(1, t));
+      const h0 = Math.floor(x);
+      const h1 = Math.min(24, h0 + 1);
+      const v0 = Number(byHour[h0]);
+      const v1 = Number(byHour[h1] != null ? byHour[h1] : v0);
+      if (!Number.isFinite(v0)) return 0;
+      if (h0 === h1 || x === h0 || !Number.isFinite(v1)) return v0;
+      return v0 + (v1 - v0) * (x - h0);
+    }
+
+    function paintTideChart(options) {
+      const pts = options.points;
+      const curH = options.nowHour;
+      const curVal = options.nowHeight;
+      const rising = options.rising;
+      const badge = document.getElementById('tide-live-badge');
+      const note = document.getElementById('tide-source-note');
+      liveTelemetry.tideHeight = curVal;
+      liveTelemetry.tidePhase = options.phase;
+      const simTide = document.getElementById('sim-tide');
+      if (simTide) simTide.value = options.phase;
+      if (badge) {
+        badge.textContent = options.badge;
+        badge.className = 'badge ' + (options.estimate ? 'badge-amber' : 'badge-cyan');
+      }
+      const readout = document.getElementById('tide-now-readout');
+      if (readout) readout.textContent = `${curVal.toFixed(2)}m • ${rising ? '↗ Rising Flood' : '↘ Falling Ebb'}`;
+      if (note) note.textContent = options.note;
+      const maxH = Math.max(2.6, ...pts.map((p) => p.height)) + 0.2;
+      const polyPts = pts.map((p) => `${Math.round((p.hour / 24) * 480 + 15)},${Math.round(115 - (p.height / maxH) * 95)}`).join(' ');
+      const nowX = Math.round((Math.min(24, Math.max(0, curH)) / 24) * 480 + 15);
+      const wrap = document.getElementById('tide-svg-wrap');
+      if (wrap) {
+        wrap.innerHTML = `
+          <svg viewBox="0 0 510 130" width="100%" height="120">
+            <polyline fill="none" stroke="#14b8a6" stroke-width="3" points="${polyPts}" />
+            <line x1="${nowX}" y1="10" x2="${nowX}" y2="115" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3" />
+            <text x="${nowX}" y="126" fill="#fcd34d" font-size="10" font-weight="800" text-anchor="middle">NOW (${curVal.toFixed(2)}m)</text>
+          </svg>
+        `;
+      }
+      const grid = document.getElementById('tide-events-grid');
+      if (grid) {
+        grid.innerHTML = (options.events || []).slice(0, 4).map((event) => `
+          <div class="tide-event-pill">
+            <div style="font-weight:800;color:${event.type === 'HIGH' ? 'var(--cyan)' : 'var(--amber)'};">${event.type} TIDE</div>
+            <div style="font-weight:700;">${event.label} • ${event.height.toFixed(2)}m</div>
+          </div>
+        `).join('');
+      }
+      updateWeatherAdvisor();
+    }
+
+    function renderEstimatedTide(station) {
+      const phaseShift = { QUB: 0, TPK: 0.4, TAO: 1.1, WAG: -0.3, SPW: 0.7, CLK: 1.0 }[station] || 0;
+      const points = [];
+      for (let h = 0; h <= 24; h++) {
+        points.push({ hour: h, height: Number((1.35 + 0.75 * Math.sin(((h + phaseShift) / 6.2) * Math.PI)).toFixed(2)) });
+      }
+      const now = hongKongNow();
+      const curH = now.hour + now.minute / 60;
       const curVal = Number((1.35 + 0.75 * Math.sin(((curH + phaseShift) / 6.2) * Math.PI)).toFixed(2));
       const nextVal = Number((1.35 + 0.75 * Math.sin(((curH + 0.5 + phaseShift) / 6.2) * Math.PI)).toFixed(2));
       const rising = nextVal >= curVal;
-      liveTelemetry.tideHeight = curVal;
-      liveTelemetry.tidePhase = Math.abs(nextVal - curVal) < 0.04 ? (curVal > 1.35 ? 'high' : 'low') : (rising ? 'rising' : 'falling');
-
-      const simTide = document.getElementById('sim-tide');
-      if (simTide) simTide.value = liveTelemetry.tidePhase;
-      document.getElementById('tide-live-badge').textContent = `${station} Live`;
-      document.getElementById('tide-now-readout').textContent = `${curVal.toFixed(2)}m • ${rising ? '↗ Rising Flood' : '↘ Falling Ebb'}`;
-
-      const maxH = Math.max(2.6, ...pts.map(p => p.height)) + 0.2;
-      const polyPts = pts.map(p => `${Math.round((p.hour / 24) * 480 + 15)},${Math.round(115 - (p.height / maxH) * 95)}`).join(' ');
-      const nowX = Math.round((curH / 24) * 480 + 15);
-      document.getElementById('tide-svg-wrap').innerHTML = `
-        <svg viewBox="0 0 510 130" width="100%" height="120">
-          <polyline fill="none" stroke="#14b8a6" stroke-width="3" points="${polyPts}" />
-          <line x1="${nowX}" y1="10" x2="${nowX}" y2="115" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3" />
-          <text x="${nowX}" y="126" fill="#fcd34d" font-size="10" font-weight="800" text-anchor="middle">NOW (${curVal}m)</text>
-        </svg>
-      `;
-
-      const extremes = [];
-      for (let i = 1; i < pts.length - 1; i++) {
-        if (pts[i].height >= pts[i - 1].height && pts[i].height > pts[i + 1].height) extremes.push({ type: 'HIGH', h: pts[i].hour, v: pts[i].height });
-        if (pts[i].height <= pts[i - 1].height && pts[i].height < pts[i + 1].height) extremes.push({ type: 'LOW', h: pts[i].hour, v: pts[i].height });
+      const events = [];
+      for (let i = 1; i < points.length - 1; i++) {
+        if (points[i].height >= points[i - 1].height && points[i].height > points[i + 1].height) {
+          events.push({ type: 'HIGH', label: String(points[i].hour).padStart(2, '0') + ':00', height: points[i].height });
+        }
+        if (points[i].height <= points[i - 1].height && points[i].height < points[i + 1].height) {
+          events.push({ type: 'LOW', label: String(points[i].hour).padStart(2, '0') + ':00', height: points[i].height });
+        }
       }
-      document.getElementById('tide-events-grid').innerHTML = extremes.slice(0, 4).map(e => `
-        <div class="tide-event-pill">
-          <div style="font-weight:800;color:${e.type === 'HIGH' ? 'var(--cyan)' : 'var(--amber)'};">${e.type} TIDE</div>
-          <div style="font-weight:700;">${String(e.h).padStart(2, '0')}:00 • ${e.v.toFixed(2)}m</div>
-        </div>
-      `).join('');
-      updateWeatherAdvisor();
+      paintTideChart({
+        points,
+        nowHour: curH,
+        nowHeight: curVal,
+        rising,
+        phase: Math.abs(nextVal - curVal) < 0.04 ? (curVal > 1.35 ? 'high' : 'low') : (rising ? 'rising' : 'falling'),
+        events,
+        badge: 'Estimate',
+        estimate: true,
+        note: 'HKO tide data could not be loaded. This curve is a local estimate, not a live tide.'
+      });
+    }
+
+    function parseHltEvents(json) {
+      const row = json && Array.isArray(json.data) ? json.data[0] : null;
+      if (!row) return [];
+      const events = [];
+      for (let i = 2; i + 1 < row.length; i += 2) {
+        const time = String(row[i] || '');
+        const height = Number(row[i + 1]);
+        if (!/^\d{4}$/.test(time) || !Number.isFinite(height)) continue;
+        events.push({
+          type: 'LOW',
+          label: time.slice(0, 2) + ':' + time.slice(2),
+          height
+        });
+      }
+      events.forEach((event, index) => {
+        const refs = [];
+        if (events[index - 1]) refs.push(events[index - 1].height);
+        if (events[index + 1]) refs.push(events[index + 1].height);
+        event.type = refs.length && refs.every((height) => event.height >= height) ? 'HIGH' : 'LOW';
+      });
+      return events;
+    }
+
+    async function fetchHKOTides(station) {
+      const allowed = { QUB: 1, TPK: 1, TAO: 1, WAG: 1, SPW: 1, CLK: 1 };
+      station = allowed[station] ? station : 'QUB';
+      const badge = document.getElementById('tide-live-badge');
+      if (badge) {
+        badge.textContent = 'Loading HKO…';
+        badge.className = 'badge badge-slate';
+      }
+      try {
+        const now = hongKongNow();
+        const base = 'https://data.weather.gov.hk/weatherAPI/opendata/opendata.php';
+        const day = `station=${encodeURIComponent(station)}&year=${now.year}&month=${now.month}&day=${now.day}&rformat=json`;
+        const [hourlyRes, extremeRes] = await Promise.all([
+          fetch(`${base}?dataType=HHOT&${day}`),
+          fetch(`${base}?dataType=HLT&${day}`)
+        ]);
+        if (!hourlyRes.ok) throw new Error('tide');
+        const hourly = await hourlyRes.json();
+        const row = hourly && Array.isArray(hourly.data) ? hourly.data[0] : null;
+        if (!row || row.length < 26) throw new Error('tide shape');
+        const byHour = {};
+        const points = [];
+        for (let hour = 1; hour <= 24; hour++) {
+          const height = Number(row[hour + 1]);
+          if (!Number.isFinite(height)) throw new Error('tide value');
+          byHour[hour] = height;
+          points.push({ hour, height });
+        }
+        const curH = now.hour + now.minute / 60;
+        const curVal = tideHeightAt(byHour, curH);
+        const nextVal = tideHeightAt(byHour, curH + 0.5);
+        const rising = nextVal >= curVal;
+        let events = [];
+        if (extremeRes.ok) {
+          try { events = parseHltEvents(await extremeRes.json()); } catch { events = []; }
+        }
+        if (!events.length) {
+          for (let i = 1; i < points.length - 1; i++) {
+            if (points[i].height >= points[i - 1].height && points[i].height > points[i + 1].height) {
+              events.push({ type: 'HIGH', label: String(points[i].hour).padStart(2, '0') + ':00', height: points[i].height });
+            }
+            if (points[i].height <= points[i - 1].height && points[i].height < points[i + 1].height) {
+              events.push({ type: 'LOW', label: String(points[i].hour).padStart(2, '0') + ':00', height: points[i].height });
+            }
+          }
+        }
+        paintTideChart({
+          points,
+          nowHour: curH,
+          nowHeight: curVal,
+          rising,
+          phase: Math.abs(nextVal - curVal) < 0.04 ? (curVal > 1.35 ? 'high' : 'low') : (rising ? 'rising' : 'falling'),
+          events,
+          badge: station + ' · HKO',
+          estimate: false,
+          note: 'Hong Kong Observatory predicted astronomical tide for today. This is the official tide curve, not a live gauge.'
+        });
+      } catch {
+        renderEstimatedTide(station);
+      }
     }
 
     function updateWeatherAdvisor() {
