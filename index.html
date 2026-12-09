@@ -748,13 +748,13 @@
       <div id="auth-error" class="auth-error hidden"></div>
 
       <div id="auth-account-picker" class="auth-account-picker hidden">
-        <div class="form-label" id="auth-saved-label">Saved accounts</div>
+        <div class="form-label" id="auth-saved-label">Recent on this device</div>
         <div id="auth-account-list" class="auth-account-list" role="group" aria-labelledby="auth-saved-label"></div>
         <div class="auth-or">or type a username</div>
       </div>
 
       <div id="auth-empty-nudge" class="auth-empty-nudge hidden">
-        <p>No saved accounts on this phone yet.</p>
+        <p>No recent logins on this device yet. Sign up once — your account works on any browser or phone.</p>
         <button type="button" class="btn btn-ghost btn-full" onclick="switchAuthMode('signup')">Create an account</button>
       </div>
 
@@ -1683,8 +1683,11 @@
     // 0. CLEAN HTML CAPTURE, PWA EVENTS & STORAGE CONSTANTS
     // =========================================================================
     const ACCOUNTS_KEY = 'hk_angler_accounts_v2';
+    const RECENT_ACCOUNTS_KEY = 'hk_angler_recent_v2';
     const SESSION_KEY = 'hk_angler_session_v2';
     const DATA_LS_PREFIX = 'hk_angler_data_v2_';
+    const CLOUD_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
+    const CLOUD_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxeHJteHdvYnNqb2FoZHdvcHN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk4MTAsImV4cCI6MjExMjMwNTgxMH0.4J88BY4fXEJVRSEARzc-ti-xpYzD2tAdK917SUHuDGI';
 
     let CLEAN_EXPORT_HTML = '';
     let deferredInstallPrompt = null;
@@ -1836,10 +1839,108 @@
       }
     }
 
-    function saveAccounts(accs) {
+    function getRecentAccounts() {
       try {
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs));
+        return JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function rememberRecentAccount(profile) {
+      if (!profile || !profile.username) return;
+      const key = profile.username.trim().toLowerCase();
+      const recent = getRecentAccounts();
+      recent[key] = {
+        username: profile.username,
+        district: profile.district || 'Hong Kong',
+        createdAt: profile.createdAt || Date.now(),
+        lastLoginAt: Date.now()
+      };
+      try {
+        localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(recent));
       } catch {}
+    }
+
+    function accountFromCloudProfile(data) {
+      return {
+        username: data.username,
+        district: data.district || 'Hong Kong',
+        createdAt: Number(data.createdAt) || Date.now()
+      };
+    }
+
+    async function cloudRpc(functionName, params) {
+      const res = await fetch(CLOUD_URL + '/rest/v1/rpc/' + functionName, {
+        method: 'POST',
+        headers: {
+          apikey: CLOUD_ANON_KEY,
+          Authorization: 'Bearer ' + CLOUD_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(params || {})
+      });
+      const raw = await res.text();
+      let data = null;
+      if (raw) {
+        try { data = JSON.parse(raw); } catch { data = raw; }
+      }
+      if (!res.ok) {
+        const err = new Error((data && data.message) || raw || 'Cloud request failed');
+        err.code = data && data.code;
+        err.details = data && data.details;
+        throw err;
+      }
+      return data;
+    }
+
+    async function registerCloudAccount(username, hash, district) {
+      const data = await cloudRpc('register_angler_account', {
+        p_username: username,
+        p_password_hash: hash,
+        p_district: district || 'Hong Kong'
+      });
+      return accountFromCloudProfile(data);
+    }
+
+    async function loginCloudAccount(usernameKey, hash) {
+      const data = await cloudRpc('login_angler_account', {
+        p_username_key: usernameKey,
+        p_password_hash: hash
+      });
+      if (!data || !data.username) throw new Error('INVALID_LOGIN');
+      return accountFromCloudProfile(data);
+    }
+
+    async function tryMigrateLegacyLocalAccount(usernameKey, username, hash, district) {
+      const legacy = getAccounts()[usernameKey];
+      if (!legacy || legacy.hash !== hash) return null;
+      try {
+        return await registerCloudAccount(username, hash, legacy.district || district);
+      } catch (err) {
+        const msg = String((err && err.message) || err);
+        if (/USERNAME_TAKEN|23505|already registered/i.test(msg)) {
+          try {
+            return await loginCloudAccount(usernameKey, hash);
+          } catch {
+            return null;
+          }
+        }
+        throw err;
+      }
+    }
+
+    function mapAuthCloudError(err) {
+      const msg = String((err && err.message) || err || '');
+      if (/USERNAME_TAKEN|23505|duplicate key/i.test(msg)) {
+        return 'That username is already registered. Switch to Log In.';
+      }
+      if (/USERNAME_TOO_SHORT/i.test(msg)) return 'Username must be at least 2 characters.';
+      if (/INVALID_LOGIN|Incorrect/i.test(msg)) return 'Incorrect username or password.';
+      if (/Failed to fetch|NetworkError|OFFLINE|load failed/i.test(msg)) {
+        return 'Could not reach HK Angler cloud. Check your connection and try again.';
+      }
+      return 'Could not sign in right now. Try again in a moment.';
     }
 
     function loadUserData(username) {
@@ -1886,12 +1987,20 @@
     // 2. AUTHENTICATION & SESSION LIFECYCLE
     // =========================================================================
     function listSavedAccounts() {
-      const accs = getAccounts();
-      if (!accs || typeof accs !== 'object') return [];
-      return Object.keys(accs)
-        .map((key) => accs[key])
+      const recent = getRecentAccounts();
+      const legacy = getAccounts();
+      const merged = {};
+      Object.keys(legacy || {}).forEach((key) => {
+        const acc = legacy[key];
+        if (acc && acc.username) merged[key] = acc;
+      });
+      Object.keys(recent || {}).forEach((key) => {
+        merged[key] = recent[key];
+      });
+      return Object.keys(merged)
+        .map((key) => merged[key])
         .filter((acc) => acc && typeof acc.username === 'string' && acc.username.trim())
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.username.localeCompare(b.username));
+        .sort((a, b) => (b.lastLoginAt || b.createdAt || 0) - (a.lastLoginAt || a.createdAt || 0) || a.username.localeCompare(b.username));
     }
 
     function renderSavedAccounts() {
@@ -1988,28 +2097,44 @@
       const rawUser = document.getElementById('auth-username').value.trim();
       const pass = document.getElementById('auth-password').value;
       const home = document.getElementById('auth-home').value.trim();
+      const submitBtn = document.getElementById('auth-submit-btn');
       document.getElementById('auth-error').classList.add('hidden');
 
       if (rawUser.length < 2) return showAuthError('Username must be at least 2 characters.');
       if (pass.length < 4) return showAuthError('Password must be at least 4 characters.');
 
       const key = rawUser.toLowerCase();
-      const accs = getAccounts();
       const hash = sha256('hk_angler_salt_' + key + '_' + pass);
+      const btnLabel = authMode === 'login' ? 'Log In' : 'Create Angler Account';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = authMode === 'login' ? 'Logging in…' : 'Creating account…';
+      }
 
-      if (authMode === 'signup') {
-        if (accs[key]) return showAuthError('That username is already registered. Switch to Log In.');
-        accs[key] = { username: rawUser, hash, district: home || 'Hong Kong', createdAt: Date.now() };
-        saveAccounts(accs);
+      try {
+        let account;
+        if (authMode === 'signup') {
+          account = await registerCloudAccount(rawUser, hash, home || 'Hong Kong');
+        } else {
+          try {
+            account = await loginCloudAccount(key, hash);
+          } catch {
+            account = await tryMigrateLegacyLocalAccount(key, rawUser, hash, home || 'Hong Kong');
+            if (!account) throw new Error('INVALID_LOGIN');
+          }
+        }
+        rememberRecentAccount(account);
         localStorage.setItem(SESSION_KEY, key);
-        await enterApp(accs[key]);
+        await enterApp(account);
+        renderSavedAccounts();
         showToast(`Welcome aboard, ${rawUser}!`);
-      } else {
-        const acc = accs[key];
-        if (!acc) return showAuthError('Account not found. Tap Sign Up to create one.');
-        if (acc.hash !== hash) return showAuthError('Incorrect password.');
-        localStorage.setItem(SESSION_KEY, key);
-        await enterApp(acc);
+      } catch (err) {
+        showAuthError(mapAuthCloudError(err));
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = btnLabel;
+        }
       }
     }
 
@@ -2029,9 +2154,14 @@
       await openIDB();
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
-        const accs = getAccounts();
-        if (accs[savedSession]) {
-          await enterApp(accs[savedSession]);
+        const recent = getRecentAccounts();
+        if (recent[savedSession]) {
+          await enterApp(recent[savedSession]);
+          return;
+        }
+        const legacy = getAccounts();
+        if (legacy[savedSession]) {
+          await enterApp(legacy[savedSession]);
           return;
         }
       }
@@ -3297,11 +3427,11 @@
     }
 
     // =========================================================================
-    // 11B. COMMUNITY FEED (SHARED SUPABASE POSTS — LOCAL ACCOUNTS STAY LOCAL)
+    // 11B. COMMUNITY FEED (SHARED SUPABASE POSTS)
     // =========================================================================
-    const FEED_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
-    const FEED_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxeHJteHdvYnNqb2FoZHdvcHN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk4MTAsImV4cCI6MjExMjMwNTgxMH0.4J88BY4fXEJVRSEARzc-ti-xpYzD2tAdK917SUHuDGI';
-    const FEED_PHOTO_BASE = FEED_URL + '/storage/v1/object/public/catch-photos/';
+    const FEED_URL = CLOUD_URL;
+    const FEED_ANON_KEY = CLOUD_ANON_KEY;
+    const FEED_PHOTO_BASE = CLOUD_URL + '/storage/v1/object/public/catch-photos/';
     const FEED_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 
     let feedClient = null;
