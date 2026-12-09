@@ -72,7 +72,7 @@
     }
     .auth-card {
       width: 100%; min-height: 100dvh;
-      display: flex; flex-direction: column; justify-content: center;
+      display: flex; flex-direction: column; justify-content: center; justify-content: safe center;
       background: transparent;
       border: none;
       border-radius: 0;
@@ -103,7 +103,7 @@
       border: 1px solid var(--border); margin-bottom: 18px;
     }
     .auth-tab {
-      min-height: 40px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 700;
       color: var(--muted); transition: 0.2s;
     }
     .auth-tab.active { background: var(--teal); color: #051318; }
@@ -135,11 +135,54 @@
       color: #fca5a5; padding: 10px 12px; border-radius: 10px;
       font-size: 12px; font-weight: 600; margin-bottom: 14px;
     }
+    .auth-account-picker { margin-bottom: 4px; }
+    .auth-account-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 220px; overflow-y: auto; padding: 1px;
+    }
+    .auth-account {
+      width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px;
+      text-align: left; padding: 8px 12px;
+      background: var(--bg-deep); border: 1px solid var(--border-light);
+      border-radius: 12px; transition: border-color 0.18s, background 0.18s;
+    }
+    .auth-account:active { transform: scale(0.98); }
+    .auth-account:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .auth-account.selected {
+      border-color: var(--teal);
+      background: rgba(20, 184, 166, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(20, 184, 166, 0.35);
+    }
+    .auth-account-avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #041318; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800;
+    }
+    .auth-account-meta { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+    .auth-account-name, .auth-account-district {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .auth-account-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .auth-account-district { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .auth-or {
+      display: flex; align-items: center; gap: 10px;
+      margin: 12px 0 14px; color: var(--muted);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .auth-or::before, .auth-or::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+    .auth-empty-nudge {
+      background: var(--bg-deep); border: 1px dashed var(--border-light);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px; text-align: center;
+    }
+    .auth-empty-nudge p { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
     /* =========================================
        APP SHELL: SLIM FULL-SCREEN TOP BAR & NAV
        ========================================= */
-    #app-shell { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+    #app-shell { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     .topbar {
       position: sticky; top: 0; z-index: 900;
       background: rgba(11, 19, 32, 0.92);
@@ -174,14 +217,17 @@
       background: rgba(11, 19, 32, 0.97);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0px));
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 3px; min-height: 48px; border-radius: 12px;
-      color: var(--muted); font-size: 10px; font-weight: 700; transition: 0.18s;
+      color: var(--muted); font-size: 9px; font-weight: 700; line-height: 1.1; transition: 0.18s;
+      padding: 2px 1px;
     }
+    .nav-item span { text-align: center; }
+    @media (max-width: 389px) { .nav-more { display: none; } }
     .nav-item svg { width: 20px; height: 20px; stroke-width: 2; }
     .nav-item.active { color: var(--teal); background: rgba(20, 184, 166, 0.1); }
 
@@ -527,10 +573,41 @@
     }
     .check-row {
       display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; background: var(--card); border: 1px solid var(--border);
+      min-height: 44px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; margin-bottom: 8px; cursor: pointer;
     }
-    .check-row input { width: 18px; height: 18px; accent-color: var(--teal); }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--teal); flex-shrink: 0; }
+
+    .feed-header { flex-wrap: wrap; }
+    .feed-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .feed-lead { margin: 0 0 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .feed-status { text-align: center; color: var(--muted); }
+    .feed-status p { margin: 0; font-size: 13px; font-weight: 600; }
+    .feed-status .btn { margin-top: 12px; }
+    #feed-kind-row .chip { min-height: 44px; }
+    .feed-card { padding: 0; overflow: hidden; }
+    .feed-photo {
+      width: 100%; max-height: 340px; object-fit: cover; display: block;
+      background: var(--bg-deep); cursor: pointer;
+    }
+    .feed-card-body { padding: 12px 14px 14px; }
+    .feed-card-head { display: flex; align-items: center; gap: 10px; }
+    .feed-avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #041318; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800;
+    }
+    .feed-author-wrap { min-width: 0; flex: 1; }
+    .feed-author, .feed-time, .feed-facts, .feed-title {
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .feed-author { font-size: 14px; font-weight: 800; white-space: nowrap; }
+    .feed-time { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .feed-title { margin: 10px 0 0; font-size: 15px; font-weight: 800; }
+    .feed-facts { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--teal); }
+    .feed-notes { margin: 6px 0 0; font-size: 13px; color: var(--text); white-space: pre-wrap; }
+    .feed-author-line { margin: 0 0 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
 
     /* =========================================
        NIGHT FISHING RED-LIGHT MODE
@@ -670,10 +747,21 @@
 
       <div id="auth-error" class="auth-error hidden"></div>
 
+      <div id="auth-account-picker" class="auth-account-picker hidden">
+        <div class="form-label" id="auth-saved-label">Saved accounts</div>
+        <div id="auth-account-list" class="auth-account-list" role="group" aria-labelledby="auth-saved-label"></div>
+        <div class="auth-or">or type a username</div>
+      </div>
+
+      <div id="auth-empty-nudge" class="auth-empty-nudge hidden">
+        <p>No saved accounts on this phone yet.</p>
+        <button type="button" class="btn btn-ghost btn-full" onclick="switchAuthMode('signup')">Create an account</button>
+      </div>
+
       <form id="auth-form" onsubmit="handleAuthSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="auth-username">Username</label>
-          <input id="auth-username" class="form-input" type="text" required autocomplete="username" placeholder="Enter username" />
+          <input id="auth-username" class="form-input" type="text" required autocomplete="username" placeholder="Enter username" oninput="syncSavedAccountSelection()" />
         </div>
         <div class="form-group">
           <label class="form-label" for="auth-password">Password</label>
@@ -1047,6 +1135,20 @@
       <div class="card" id="fw-briefing-card"></div>
     </main>
 
+    <!-- VIEW: SHARED COMMUNITY FEED -->
+    <main id="view-feed" class="view-section hidden">
+      <div class="card-header feed-header">
+        <h2 class="card-title">Community</h2>
+        <div class="feed-actions">
+          <button type="button" class="btn btn-ghost" onclick="loadCommunityFeed()">Refresh</button>
+          <button type="button" class="btn btn-primary" onclick="openFeedComposer()">Share</button>
+        </div>
+      </div>
+      <p class="feed-lead" id="feed-lead">Catches and sessions shared by anglers on this app.</p>
+      <div id="feed-status" class="card feed-status hidden"></div>
+      <div id="feed-list"></div>
+    </main>
+
     <!-- VIEW 4: PROFILE, TROPHIES, POKEDEX & NETLIFY PWA EXPORTER -->
     <main id="view-profile" class="view-section hidden">
       <div class="card">
@@ -1191,7 +1293,7 @@
       </div>
     </main>
 
-    <!-- Fixed 5-Tab Bottom Navigation -->
+    <!-- Bottom navigation -->
     <nav class="bottom-nav">
       <button type="button" class="nav-item active" id="nav-map" onclick="switchTab('map')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
@@ -1199,15 +1301,19 @@
       </button>
       <button type="button" class="nav-item" id="nav-saltwater" onclick="switchTab('saltwater')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2 7c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>
-        <span>Saltwater</span>
+        <span>Salt<span class="nav-more">water</span></span>
       </button>
       <button type="button" class="nav-item" id="nav-freshwater" onclick="switchTab('freshwater')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-        <span>Freshwater</span>
+        <span>Fresh<span class="nav-more">water</span></span>
       </button>
       <button type="button" class="nav-item" id="nav-weather" onclick="switchTab('weather')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
         <span>Weather</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-feed" onclick="switchTab('feed')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>Feed</span>
       </button>
       <button type="button" class="nav-item" id="nav-profile" onclick="switchTab('profile')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -1420,7 +1526,59 @@
         <label class="form-label">Lure / Bait Used</label>
         <input id="catch-bait" class="form-input" type="text" placeholder="e.g. 5g Free-Rig Craw / Live Shrimp" />
       </div>
+      <label class="check-row">
+        <input type="checkbox" id="catch-share-feed" />
+        <span>Also share this catch to the community feed</span>
+      </label>
       <button type="button" class="btn btn-primary btn-full" id="btn-submit-catch" disabled onclick="submitCatch()">🏆 Save Verified Catch</button>
+    </div>
+  </div>
+
+  <div id="modal-feed" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-feed')">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <h3 class="card-title">Share to Community</h3>
+        <button type="button" class="pill-btn" onclick="closeModal('modal-feed')">✕</button>
+      </div>
+      <p class="feed-author-line" id="feed-author-line">Posting as your angler name</p>
+      <div class="chips-row" id="feed-kind-row">
+        <button type="button" class="chip active" id="feed-kind-catch" onclick="setFeedKind('catch')">Catch</button>
+        <button type="button" class="chip" id="feed-kind-event" onclick="setFeedKind('event')">Event</button>
+        <button type="button" class="chip" id="feed-kind-checkin" onclick="setFeedKind('checkin')">Check-in</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="feed-photo-label" for="feed-photo-input">Photo *</label>
+        <label class="photo-drop" id="feed-photo-drop">
+          <input id="feed-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoInput(this, 'feed')" />
+          <img id="feed-photo-preview" class="hidden" alt="Preview" />
+          <div id="feed-photo-hint">📷 Tap to add a photo (required)</div>
+        </label>
+      </div>
+      <div class="form-group" id="feed-title-group">
+        <label class="form-label" for="feed-title">Title</label>
+        <input id="feed-title" class="form-input" type="text" maxlength="80" autocomplete="off" placeholder="Dawn session at Sai Kung" />
+      </div>
+      <div class="form-group" id="feed-species-group">
+        <label class="form-label" for="feed-species">Species *</label>
+        <select id="feed-species" class="form-select"></select>
+      </div>
+      <div class="grid-2">
+        <div class="form-group" id="feed-size-group">
+          <label class="form-label" for="feed-size">Size (cm)</label>
+          <input id="feed-size" class="form-input" type="number" min="1" max="400" step="0.5" inputmode="decimal" placeholder="e.g. 34" />
+        </div>
+        <div class="form-group" id="feed-spot-group">
+          <label class="form-label" for="feed-spot">Spot</label>
+          <input id="feed-spot" class="form-input" type="text" maxlength="80" autocomplete="off" list="feed-spot-list" placeholder="Sai Kung Public Pier" />
+          <datalist id="feed-spot-list"></datalist>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="feed-notes">Notes</label>
+        <textarea id="feed-notes" class="form-textarea" maxlength="500" placeholder="Tide, lure, what worked..."></textarea>
+      </div>
+      <div id="feed-form-error" class="auth-error hidden"></div>
+      <button type="button" class="btn btn-primary btn-full" id="btn-submit-feed" onclick="submitFeedPost()">Post to Community</button>
     </div>
   </div>
 
@@ -1727,13 +1885,96 @@
     // =========================================================================
     // 2. AUTHENTICATION & SESSION LIFECYCLE
     // =========================================================================
+    function listSavedAccounts() {
+      const accs = getAccounts();
+      if (!accs || typeof accs !== 'object') return [];
+      return Object.keys(accs)
+        .map((key) => accs[key])
+        .filter((acc) => acc && typeof acc.username === 'string' && acc.username.trim())
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || a.username.localeCompare(b.username));
+    }
+
+    function renderSavedAccounts() {
+      const picker = document.getElementById('auth-account-picker');
+      const listEl = document.getElementById('auth-account-list');
+      const nudge = document.getElementById('auth-empty-nudge');
+      if (!picker || !listEl || !nudge) return;
+
+      const accounts = listSavedAccounts();
+      const showAccounts = authMode === 'login' && accounts.length > 0;
+      const showNudge = authMode === 'login' && accounts.length === 0;
+      picker.classList.toggle('hidden', !showAccounts);
+      nudge.classList.toggle('hidden', !showNudge);
+      listEl.replaceChildren();
+      if (!showAccounts) return;
+
+      const typed = (document.getElementById('auth-username').value || '').trim().toLowerCase();
+      accounts.forEach((acc) => {
+        const selected = typed.length > 0 && typed === acc.username.trim().toLowerCase();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'auth-account' + (selected ? ' selected' : '');
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        btn.dataset.username = acc.username;
+        btn.addEventListener('click', () => selectSavedAccount(acc.username));
+
+        const avatar = document.createElement('span');
+        avatar.className = 'auth-account-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = acc.username.trim().charAt(0).toUpperCase() || '?';
+
+        const meta = document.createElement('span');
+        meta.className = 'auth-account-meta';
+        const name = document.createElement('span');
+        name.className = 'auth-account-name';
+        name.textContent = acc.username;
+        meta.appendChild(name);
+        const district = (acc.district || '').trim();
+        if (district) {
+          const dist = document.createElement('span');
+          dist.className = 'auth-account-district';
+          dist.textContent = district;
+          meta.appendChild(dist);
+        }
+        btn.appendChild(avatar);
+        btn.appendChild(meta);
+        listEl.appendChild(btn);
+      });
+    }
+
+    function syncSavedAccountSelection() {
+      const listEl = document.getElementById('auth-account-list');
+      if (!listEl || authMode !== 'login') return;
+      const typed = (document.getElementById('auth-username').value || '').trim().toLowerCase();
+      listEl.querySelectorAll('.auth-account').forEach((btn) => {
+        const selected = typed.length > 0 && (btn.dataset.username || '').trim().toLowerCase() === typed;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function selectSavedAccount(username) {
+      const name = String(username || '');
+      const userInput = document.getElementById('auth-username');
+      const passInput = document.getElementById('auth-password');
+      const changed = userInput.value.trim().toLowerCase() !== name.trim().toLowerCase();
+      if (authMode !== 'login') switchAuthMode('login');
+      userInput.value = name;
+      if (changed) passInput.value = '';
+      document.getElementById('auth-error').classList.add('hidden');
+      renderSavedAccounts();
+      passInput.focus();
+    }
+
     function switchAuthMode(mode) {
       authMode = mode;
       document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
       document.getElementById('auth-tab-signup').classList.toggle('active', mode === 'signup');
       document.getElementById('auth-home-group').classList.toggle('hidden', mode === 'login');
       document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Log In' : 'Create Angler Account';
+      document.getElementById('auth-password').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
       document.getElementById('auth-error').classList.add('hidden');
+      renderSavedAccounts();
     }
 
     function showAuthError(msg) {
@@ -1777,10 +2018,14 @@
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-gate').classList.remove('hidden');
+      document.getElementById('auth-username').value = '';
       document.getElementById('auth-password').value = '';
+      document.getElementById('auth-home').value = '';
+      switchAuthMode('login');
     }
 
     async function initApp() {
+      renderSavedAccounts();
       await openIDB();
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
@@ -1791,6 +2036,7 @@
         }
       }
       document.getElementById('auth-gate').classList.remove('hidden');
+      renderSavedAccounts();
     }
 
     async function enterApp(account) {
@@ -2382,7 +2628,7 @@
 
     function switchTab(tab) {
       currentTab = tab;
-      ['map', 'saltwater', 'freshwater', 'weather', 'profile'].forEach(t => {
+      ['map', 'saltwater', 'freshwater', 'weather', 'feed', 'profile'].forEach(t => {
         const navEl = document.getElementById('nav-' + t);
         if (navEl) navEl.classList.toggle('active', t === tab);
       });
@@ -2394,6 +2640,8 @@
       document.getElementById('view-armory').classList.toggle('hidden', tab !== 'armory');
       document.getElementById('view-weather').classList.toggle('hidden', tab !== 'weather');
       document.getElementById('view-profile').classList.toggle('hidden', tab !== 'profile');
+      const feedView = document.getElementById('view-feed');
+      if (feedView) feedView.classList.toggle('hidden', tab !== 'feed');
 
       if (tab === 'map') {
         if (hkMap) setTimeout(() => hkMap.invalidateSize(), 60);
@@ -2412,6 +2660,8 @@
         renderSpeciesView();
       } else if (tab === 'weather') {
         updateWeatherAdvisor();
+      } else if (tab === 'feed') {
+        loadCommunityFeed();
       } else if (tab === 'profile') {
         renderProfile();
       }
@@ -2893,6 +3143,13 @@
           document.getElementById('checkin-photo-drop').classList.add('has-photo');
           document.getElementById('checkin-photo-hint').textContent = '✓ Photo Attached (Tap to Replace)';
           document.getElementById('btn-submit-checkin').disabled = false;
+        } else if (kind === 'feed') {
+          pendingFeedPhoto = dataUrl;
+          const prev = document.getElementById('feed-photo-preview');
+          prev.src = dataUrl;
+          prev.classList.remove('hidden');
+          document.getElementById('feed-photo-drop').classList.add('has-photo');
+          document.getElementById('feed-photo-hint').textContent = '✓ Photo attached (tap to replace)';
         } else {
           pendingCatchPhoto = dataUrl;
           const prev = document.getElementById('catch-photo-preview');
@@ -2948,6 +3205,8 @@
       document.getElementById('catch-weight').value = '';
       document.getElementById('catch-bait').value = '';
       document.getElementById('catch-wsd-check').classList.add('hidden');
+      const shareBox = document.getElementById('catch-share-feed');
+      if (shareBox) shareBox.checked = false;
       document.getElementById('btn-submit-catch').disabled = true;
 
       const spSel = document.getElementById('catch-species');
@@ -2981,12 +3240,15 @@
       document.getElementById('btn-submit-catch').disabled = !(pendingCatchPhoto && len > 0);
     }
 
-    function submitCatch() {
+    async function submitCatch() {
       const sp = HK_SPECIES.find(s => s.id === document.getElementById('catch-species').value);
       const spot = getAllSpots().find(s => s.id === document.getElementById('catch-spot').value);
       const len = Number(document.getElementById('catch-length').value || 0);
       const wt = Number(document.getElementById('catch-weight').value || 0) || estimateSpeciesWeightKg(sp, len);
       if (!sp || !pendingCatchPhoto || len <= 0) return;
+      const bait = document.getElementById('catch-bait').value.trim();
+      const share = !!(document.getElementById('catch-share-feed') && document.getElementById('catch-share-feed').checked);
+      const photo = pendingCatchPhoto;
 
       userData.catches.unshift({
         id: 'cat_' + Date.now(),
@@ -2999,8 +3261,8 @@
         weight: wt,
         spotId: spot ? spot.id : '',
         spotName: spot ? spot.name : 'Hong Kong',
-        bait: document.getElementById('catch-bait').value.trim() || 'Lure / Bait',
-        photo: pendingCatchPhoto,
+        bait: bait || 'Lure / Bait',
+        photo: photo,
         timestamp: new Date().toISOString(),
         telemetry: {
           temp: liveTelemetry.temp,
@@ -3013,7 +3275,494 @@
       saveUserData();
       closeModal('modal-catch');
       renderProfile();
-      showToast(`Logged ${len}cm ${sp.name} to your Trophy Room!`);
+      if (!share) {
+        showToast(`Logged ${len}cm ${sp.name} to your Trophy Room!`);
+        return;
+      }
+      try {
+        await publishFeedPost({
+          kind: 'catch',
+          title: `${len}cm ${sp.name}`,
+          species: sp.name,
+          size_cm: len,
+          spot_name: spot ? spot.name : '',
+          notes: bait,
+          photoDataUrl: photo
+        });
+        showToast(`Logged ${len}cm ${sp.name} and shared it to the community.`);
+        if (currentTab === 'feed') loadCommunityFeed();
+      } catch {
+        showToast('Catch saved on this phone. The community share did not go through.');
+      }
+    }
+
+    // =========================================================================
+    // 11B. COMMUNITY FEED (SHARED SUPABASE POSTS — LOCAL ACCOUNTS STAY LOCAL)
+    // =========================================================================
+    const FEED_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
+    const FEED_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxeHJteHdvYnNqb2FoZHdvcHN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk4MTAsImV4cCI6MjExMjMwNTgxMH0.4J88BY4fXEJVRSEARzc-ti-xpYzD2tAdK917SUHuDGI';
+    const FEED_PHOTO_BASE = FEED_URL + '/storage/v1/object/public/catch-photos/';
+    const FEED_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+
+    let feedClient = null;
+    let feedClientPromise = null;
+    let feedScriptPromise = null;
+    let feedKind = 'catch';
+    let pendingFeedPhoto = null;
+    let feedLoadToken = 0;
+
+    function loadFeedSdk() {
+      if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
+      if (feedScriptPromise) return feedScriptPromise;
+      feedScriptPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = FEED_SDK_URL;
+        script.async = true;
+        script.onload = () => resolve(!!(window.supabase && typeof window.supabase.createClient === 'function'));
+        script.onerror = () => {
+          feedScriptPromise = null;
+          resolve(false);
+        };
+        document.head.appendChild(script);
+      });
+      return feedScriptPromise;
+    }
+
+    function getFeedClient() {
+      if (feedClient) return Promise.resolve(feedClient);
+      if (feedClientPromise) return feedClientPromise;
+      feedClientPromise = (async () => {
+        const ready = await loadFeedSdk();
+        if (!ready) {
+          feedClientPromise = null;
+          return null;
+        }
+        try {
+          feedClient = window.supabase.createClient(FEED_URL, FEED_ANON_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+          });
+          return feedClient;
+        } catch {
+          feedClientPromise = null;
+          return null;
+        }
+      })();
+      return feedClientPromise;
+    }
+
+    function feedErrorText(err, fallback) {
+      const msg = err && typeof err.message === 'string' ? err.message.trim() : '';
+      if (!msg || msg.length > 160 || /service_role|jwt secret|password/i.test(msg)) return fallback;
+      return fallback + ' ' + msg;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl || '').split(',');
+      if (parts.length < 2) throw new Error('That photo could not be prepared.');
+      const mime = (parts[0].match(/data:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(parts[1]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
+    function newFeedPhotoPath() {
+      const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+      return 'posts/' + id + '.jpg';
+    }
+
+    async function uploadFeedPhoto(client, dataUrl) {
+      const blob = dataUrlToBlob(dataUrl);
+      const path = newFeedPhotoPath();
+      const { error } = await client.storage.from('catch-photos').upload(path, blob, {
+        contentType: blob.type || 'image/jpeg',
+        upsert: false,
+        cacheControl: '3600'
+      });
+      if (error) throw error;
+      return { path, url: FEED_PHOTO_BASE + path };
+    }
+
+    async function publishFeedPost(fields) {
+      const client = await getFeedClient();
+      if (!client) throw new Error('Community feed is offline right now.');
+      if (!currentUser || !currentUser.username) throw new Error('Log in on this phone before sharing.');
+      const kind = fields.kind;
+      if (kind !== 'catch' && kind !== 'event' && kind !== 'checkin') throw new Error('Choose catch, event, or check-in.');
+      if ((kind === 'catch' || kind === 'checkin') && !fields.photoDataUrl) throw new Error('A photo is required.');
+
+      let photoPath = null;
+      let photoUrl = null;
+      if (fields.photoDataUrl) {
+        const uploaded = await uploadFeedPhoto(client, fields.photoDataUrl);
+        photoPath = uploaded.path;
+        photoUrl = uploaded.url;
+      }
+
+      const row = {
+        author_username: String(currentUser.username).slice(0, 80),
+        kind
+      };
+      if (fields.title) row.title = String(fields.title).slice(0, 80);
+      if (fields.notes) row.notes = String(fields.notes).slice(0, 500);
+      if (fields.species) row.species = String(fields.species).slice(0, 80);
+      if (fields.spot_name) row.spot_name = String(fields.spot_name).slice(0, 80);
+      if (fields.size_cm != null && fields.size_cm !== '' && Number.isFinite(Number(fields.size_cm))) {
+        row.size_cm = Number(fields.size_cm);
+      }
+      if (photoPath) row.photo_path = photoPath;
+      if (photoUrl) row.photo_url = photoUrl;
+
+      const { error } = await client.from('feed_posts').insert(row).select('id');
+      if (error) throw error;
+    }
+
+    function feedPhotoSrc(post) {
+      const url = post && typeof post.photo_url === 'string' ? post.photo_url : '';
+      if (url.startsWith(FEED_PHOTO_BASE)) return url;
+      const path = post && typeof post.photo_path === 'string' ? post.photo_path : '';
+      if (!path || path.includes('..') || path.startsWith('/') || /^[a-z]+:/i.test(path)) return '';
+      return FEED_PHOTO_BASE + path.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function formatFeedTime(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('en-HK', {
+        timeZone: 'Asia/Hong_Kong',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatSizeCm(value) {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n <= 0) return '';
+      return (Math.round(n * 10) / 10).toString().replace(/\.0$/, '') + ' cm';
+    }
+
+    function feedKindLabel(kind) {
+      if (kind === 'event') return 'Event';
+      if (kind === 'checkin') return 'Check-in';
+      return 'Catch';
+    }
+
+    function feedKindBadge(kind) {
+      if (kind === 'event') return 'badge badge-amber';
+      if (kind === 'checkin') return 'badge badge-cyan';
+      return 'badge badge-emerald';
+    }
+
+    function renderFeedCard(post) {
+      const card = document.createElement('article');
+      card.className = 'card feed-card';
+      const src = feedPhotoSrc(post);
+      const caption = (post.author_username || 'Angler') + (post.title ? ' · ' + post.title : '');
+      if (src) {
+        const img = document.createElement('img');
+        img.className = 'feed-photo';
+        img.alt = post.title || post.species || 'Community photo';
+        img.src = src;
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        const open = () => openLightbox(src, caption);
+        img.addEventListener('click', open);
+        img.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            open();
+          }
+        });
+        card.appendChild(img);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'feed-card-body';
+      const head = document.createElement('div');
+      head.className = 'feed-card-head';
+      const avatar = document.createElement('span');
+      avatar.className = 'feed-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      const author = (post.author_username || 'Angler').trim() || 'Angler';
+      avatar.textContent = author.charAt(0).toUpperCase();
+      const who = document.createElement('div');
+      who.className = 'feed-author-wrap';
+      const name = document.createElement('div');
+      name.className = 'feed-author';
+      name.textContent = author;
+      who.appendChild(name);
+      const when = formatFeedTime(post.created_at);
+      if (when) {
+        const time = document.createElement('div');
+        time.className = 'feed-time';
+        time.textContent = when;
+        who.appendChild(time);
+      }
+      const badge = document.createElement('span');
+      badge.className = feedKindBadge(post.kind);
+      badge.textContent = feedKindLabel(post.kind);
+      head.appendChild(avatar);
+      head.appendChild(who);
+      head.appendChild(badge);
+      body.appendChild(head);
+
+      if (post.title) {
+        const title = document.createElement('h3');
+        title.className = 'feed-title';
+        title.textContent = post.title;
+        body.appendChild(title);
+      }
+      const facts = [post.species, formatSizeCm(post.size_cm), post.spot_name].filter(Boolean);
+      if (facts.length) {
+        const line = document.createElement('div');
+        line.className = 'feed-facts';
+        line.textContent = facts.join(' · ');
+        body.appendChild(line);
+      }
+      if (post.notes) {
+        const notes = document.createElement('p');
+        notes.className = 'feed-notes';
+        notes.textContent = post.notes;
+        body.appendChild(notes);
+      }
+      card.appendChild(body);
+      return card;
+    }
+
+    function setFeedLead() {
+      const lead = document.getElementById('feed-lead');
+      if (!lead) return;
+      const name = currentUser && currentUser.username ? currentUser.username : 'your angler name';
+      lead.textContent = 'Newest posts from every angler. You are posting as ' + name + '.';
+    }
+
+    function showFeedMessage(message, withShare) {
+      const status = document.getElementById('feed-status');
+      if (!status) return;
+      status.classList.remove('hidden');
+      status.replaceChildren();
+      const p = document.createElement('p');
+      p.textContent = message;
+      status.appendChild(p);
+      if (withShare) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.textContent = 'Share a post';
+        btn.addEventListener('click', () => openFeedComposer());
+        status.appendChild(btn);
+      }
+    }
+
+    function showFeedError(message) {
+      const status = document.getElementById('feed-status');
+      if (!status) return;
+      status.classList.remove('hidden');
+      status.replaceChildren();
+      const p = document.createElement('p');
+      p.textContent = message;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost';
+      btn.textContent = 'Try again';
+      btn.addEventListener('click', () => loadCommunityFeed());
+      status.appendChild(p);
+      status.appendChild(btn);
+    }
+
+    function renderCommunityFeed(posts) {
+      const list = document.getElementById('feed-list');
+      const status = document.getElementById('feed-status');
+      if (!list || !status) return;
+      list.replaceChildren();
+      if (!posts.length) {
+        showFeedMessage('No community posts yet. Share a catch or a session from the water.', true);
+        return;
+      }
+      status.classList.add('hidden');
+      status.replaceChildren();
+      posts.forEach((post) => {
+        try { list.appendChild(renderFeedCard(post)); } catch {}
+      });
+    }
+
+    async function loadCommunityFeed() {
+      const token = ++feedLoadToken;
+      const list = document.getElementById('feed-list');
+      const hadCards = !!(list && list.children.length);
+      setFeedLead();
+      showFeedMessage(hadCards ? 'Refreshing…' : 'Loading community posts…');
+      try {
+        const client = await getFeedClient();
+        if (token !== feedLoadToken) return;
+        if (!client) throw new Error('Community feed is offline right now.');
+        const { data, error } = await client
+          .from('feed_posts')
+          .select('id,author_username,kind,title,notes,species,size_cm,spot_name,photo_path,photo_url,created_at')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (token !== feedLoadToken) return;
+        if (error) throw error;
+        renderCommunityFeed(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (token !== feedLoadToken) return;
+        if (!hadCards && list) list.replaceChildren();
+        showFeedError(feedErrorText(err, "Couldn't load the community feed. Catches saved on this phone are unchanged."));
+      }
+    }
+
+    function hideFeedFormError() {
+      const el = document.getElementById('feed-form-error');
+      if (!el) return;
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+
+    function showFeedFormError(message) {
+      const el = document.getElementById('feed-form-error');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function setFeedKind(kind) {
+      feedKind = kind === 'event' || kind === 'checkin' ? kind : 'catch';
+      ['catch', 'event', 'checkin'].forEach((name) => {
+        const chip = document.getElementById('feed-kind-' + name);
+        if (chip) chip.classList.toggle('active', name === feedKind);
+      });
+      const speciesGroup = document.getElementById('feed-species-group');
+      const sizeGroup = document.getElementById('feed-size-group');
+      if (speciesGroup) speciesGroup.classList.toggle('hidden', feedKind !== 'catch');
+      if (sizeGroup) sizeGroup.classList.toggle('hidden', feedKind !== 'catch');
+      const photoLabel = document.getElementById('feed-photo-label');
+      if (photoLabel) photoLabel.textContent = feedKind === 'event' ? 'Photo' : 'Photo *';
+      if (!pendingFeedPhoto) {
+        const hint = document.getElementById('feed-photo-hint');
+        if (hint) hint.textContent = feedKind === 'event' ? '📷 Photo optional for events' : '📷 Tap to add a photo (required)';
+      }
+    }
+
+    function fillFeedChoices() {
+      const species = document.getElementById('feed-species');
+      if (species && !species.options.length && typeof HK_SPECIES !== 'undefined') {
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = 'Select species';
+        species.appendChild(blank);
+        HK_SPECIES.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.name;
+          opt.textContent = item.cantonese ? `${item.name} (${item.cantonese})` : item.name;
+          species.appendChild(opt);
+        });
+      }
+      const list = document.getElementById('feed-spot-list');
+      if (list && !list.children.length && typeof getAllSpots === 'function') {
+        getAllSpots().forEach((spot) => {
+          const opt = document.createElement('option');
+          opt.value = spot.name;
+          list.appendChild(opt);
+        });
+      }
+    }
+
+    function openFeedComposer() {
+      if (!currentUser || !currentUser.username) {
+        showToast('Log in on this phone before sharing.');
+        return;
+      }
+      pendingFeedPhoto = null;
+      fillFeedChoices();
+      const author = document.getElementById('feed-author-line');
+      if (author) author.textContent = 'Posting as ' + currentUser.username;
+      const photo = document.getElementById('feed-photo-input');
+      if (photo) photo.value = '';
+      const preview = document.getElementById('feed-photo-preview');
+      if (preview) {
+        preview.removeAttribute('src');
+        preview.classList.add('hidden');
+      }
+      const drop = document.getElementById('feed-photo-drop');
+      if (drop) drop.classList.remove('has-photo');
+      ['feed-title', 'feed-size', 'feed-spot', 'feed-notes'].forEach((id) => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+      });
+      const species = document.getElementById('feed-species');
+      if (species) species.value = '';
+      hideFeedFormError();
+      const btn = document.getElementById('btn-submit-feed');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Post to Community';
+      }
+      setFeedKind('catch');
+      document.getElementById('modal-feed').classList.remove('hidden');
+    }
+
+    async function submitFeedPost() {
+      const btn = document.getElementById('btn-submit-feed');
+      hideFeedFormError();
+      if (!currentUser || !currentUser.username) {
+        showFeedFormError('Log in on this phone before sharing.');
+        return;
+      }
+      const title = (document.getElementById('feed-title').value || '').trim();
+      const notes = (document.getElementById('feed-notes').value || '').trim();
+      const spot = (document.getElementById('feed-spot').value || '').trim();
+      const species = feedKind === 'catch' ? (document.getElementById('feed-species').value || '').trim() : '';
+      const sizeRaw = feedKind === 'catch' ? document.getElementById('feed-size').value : '';
+      const size = sizeRaw === '' ? null : Number(sizeRaw);
+      if ((feedKind === 'catch' || feedKind === 'checkin') && !pendingFeedPhoto) {
+        showFeedFormError(feedKind === 'catch' ? 'A photo is required for catch posts.' : 'A photo is required for check-ins.');
+        return;
+      }
+      if (feedKind === 'catch' && !species) {
+        showFeedFormError('Choose a species for this catch.');
+        return;
+      }
+      if (size != null && (!Number.isFinite(size) || size <= 0 || size > 400)) {
+        showFeedFormError('Size should be between 1 and 400 cm.');
+        return;
+      }
+      if (feedKind === 'event' && !title) {
+        showFeedFormError('Add a title for the event.');
+        return;
+      }
+      const autoTitle = !title && feedKind === 'catch'
+        ? ((size ? `${size}cm ` : '') + species)
+        : title;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Posting…';
+      }
+      try {
+        await publishFeedPost({
+          kind: feedKind,
+          title: autoTitle,
+          notes,
+          species,
+          size_cm: size,
+          spot_name: spot,
+          photoDataUrl: pendingFeedPhoto
+        });
+        closeModal('modal-feed');
+        showToast('Shared to the community feed.');
+        await loadCommunityFeed();
+      } catch (error) {
+        showFeedFormError(feedErrorText(error, 'Could not share that post.'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Post to Community';
+        }
+      }
     }
 
     // =========================================================================
