@@ -1,4 +1,4 @@
-const CACHE = 'hk-angler-v12';
+const CACHE = 'hk-angler-v13';
 const ASSETS = ['./', './index.html', './404.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))));

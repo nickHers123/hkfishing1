@@ -615,6 +615,26 @@
     .feed-more { margin: 4px 0 20px; }
     #tide-source-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
     #catch-sync-status { font-size: 11px; color: var(--muted); margin: 0 0 8px; }
+    .log-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      min-height: 32px; min-width: 32px; padding: 4px 9px; border-radius: 9px;
+      background: var(--card-2); border: 1px solid var(--border-light);
+      color: var(--muted); font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.saved { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .icon-btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .spot-row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .feed-filters {
+      display: grid; grid-template-columns: 1fr; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+    }
+    @media (min-width: 640px) {
+      .feed-filters { grid-template-columns: 1fr 1fr 1fr auto; align-items: end; }
+    }
+    .feed-filters .form-group { margin-bottom: 0; }
 
     /* =========================================
        NIGHT FISHING RED-LIGHT MODE
@@ -821,12 +841,17 @@
 
     <!-- VIEW 1: MAP -->
     <main id="view-map" class="view-section">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="map-spot-search" class="form-input" type="search" oninput="renderMapAndList()" placeholder="Search spots by name..." />
+      </div>
       <div class="chips-row">
         <button type="button" class="chip active" id="map-filter-all" onclick="setMapFilter('all')">All 25 Spots</button>
         <button type="button" class="chip" id="map-filter-saltwater" onclick="setMapFilter('saltwater')">Shore (11)</button>
         <button type="button" class="chip" id="map-filter-freshwater" onclick="setMapFilter('freshwater')">Reservoirs (8)</button>
         <button type="button" class="chip" id="map-filter-offshore" onclick="setMapFilter('offshore')">⛵ Offshore (6)</button>
         <button type="button" class="chip" id="map-filter-visited" onclick="setMapFilter('visited')">Visited</button>
+        <button type="button" class="chip" id="map-filter-saved" onclick="setMapFilter('saved')">★ Saved</button>
         <button type="button" class="chip" id="map-filter-baits" onclick="toggleBaitShopsLayer()">🦐 Bait Shops (8)</button>
       </div>
 
@@ -1153,6 +1178,21 @@
         </div>
       </div>
       <p class="feed-lead" id="feed-lead">Catches and sessions shared by anglers on this app.</p>
+      <div class="feed-filters">
+        <div class="form-group">
+          <label class="form-label" for="feed-filter-species">Species</label>
+          <select id="feed-filter-species" class="form-select" onchange="applyFeedFilters()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="feed-filter-spot">Spot</label>
+          <input id="feed-filter-spot" class="form-input" type="search" list="feed-spot-list" placeholder="Any spot" oninput="onFeedFilterInput()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="feed-filter-angler">Angler</label>
+          <input id="feed-filter-angler" class="form-input" type="search" placeholder="Any angler" oninput="onFeedFilterInput()" />
+        </div>
+        <button type="button" class="btn btn-ghost hidden" id="btn-feed-filter-clear" onclick="clearFeedFilters()">Clear</button>
+      </div>
       <div id="feed-status" class="card feed-status hidden"></div>
       <div id="feed-list"></div>
       <div id="feed-more-wrap" class="feed-more hidden">
@@ -1269,6 +1309,15 @@
         <div id="catch-log-list"></div>
       </div>
 
+      <!-- Saved Spots (Want to Fish) -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">★ Saved Spots (Want to Fish)</h2>
+          <span class="badge badge-amber" id="saved-spots-badge">0 Saved</span>
+        </div>
+        <div id="saved-spots-list"></div>
+      </div>
+
       <!-- Visited Spots Log -->
       <div class="card">
         <div class="card-header">
@@ -1281,7 +1330,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">📱 Phone PWA &amp; Web Deploy</h2>
-          <span class="badge badge-cyan">v12 Subpath Safe</span>
+          <span class="badge badge-cyan">v13 Subpath Safe</span>
         </div>
         <div id="pwa-health-list" style="margin-bottom:12px;"></div>
         <div class="grid-2" style="margin-bottom:10px;">
@@ -1353,6 +1402,10 @@
       <div class="grid-2" style="margin-bottom:14px;">
         <button type="button" class="btn btn-emerald btn-full" id="btn-spot-checkin" onclick="openCheckinModal()">📸 Check-In Visit (Photo)</button>
         <button type="button" class="btn btn-primary btn-full" onclick="openCatchModal(activeSpotId)">🎣 Log Catch Here (Photo)</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <button type="button" class="btn btn-ghost btn-full" id="btn-spot-save" onclick="toggleSavedSpot(activeSpotId)">☆ Save Spot</button>
+        <button type="button" class="btn btn-danger btn-full hidden" id="btn-spot-delete-custom" onclick="deleteCustomSpot(activeSpotId)">🗑️ Delete Custom Spot</button>
       </div>
 
       <div class="card">
@@ -1504,11 +1557,11 @@
   <div id="modal-catch" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-catch')">
     <div class="modal-sheet">
       <div class="card-header">
-        <h3 class="card-title">🎣 Log Photo-Verified Catch</h3>
+        <h3 class="card-title" id="catch-modal-title">🎣 Log Photo-Verified Catch</h3>
         <button type="button" class="pill-btn" onclick="closeModal('modal-catch')">✕</button>
       </div>
       <div class="form-group">
-        <label class="form-label">Mandatory Catch Photo *</label>
+        <label class="form-label" id="catch-photo-label">Mandatory Catch Photo *</label>
         <label class="photo-drop" id="catch-photo-drop" style="display:block;">
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoInput(this, 'catch')" />
           <img id="catch-photo-preview" class="hidden" alt="Preview" />
@@ -1538,7 +1591,7 @@
         <label class="form-label">Lure / Bait Used</label>
         <input id="catch-bait" class="form-input" type="text" placeholder="e.g. 5g Free-Rig Craw / Live Shrimp" />
       </div>
-      <label class="check-row">
+      <label class="check-row" id="catch-share-row">
         <input type="checkbox" id="catch-share-feed" />
         <span>Also share this catch to the community feed</span>
       </label>
@@ -1698,7 +1751,7 @@
     const SESSION_KEY = 'hk_angler_session_v2';
     const DATA_LS_PREFIX = 'hk_angler_data_v2_';
     const CLOUD_AUTH_KEY = 'hk_angler_cloud_auth_v1';
-    const PWA_CACHE = 'hk-angler-v12';
+    const PWA_CACHE = 'hk-angler-v13';
     const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
     const FEED_PAGE_SIZE = 20;
     const CLOUD_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
@@ -1708,7 +1761,7 @@
     let idb = null;
     let authMode = 'login';
     let currentUser = null;
-    let userData = { catches: [], checkins: [], customSpots: [], checklist: {}, wsdLicence: { number: '', expiry: '', photo: '' }, spotCalibrations: {}, gearBox: [], ownedLures: [] };
+    let userData = { catches: [], checkins: [], customSpots: [], savedSpots: [], deletedCatches: {}, checklist: {}, wsdLicence: { number: '', expiry: '', photo: '' }, spotCalibrations: {}, gearBox: [], ownedLures: [] };
     let liveTelemetry = { temp: 23, wind: 14, pressure: 1015, tidePhase: 'rising', tideHeight: 1.4, moonPhase: 'Waxing', hkoWarnings: [] };
     let userGPS = null;
     let userGpsMarker = null;
@@ -1984,7 +2037,7 @@
             const raw = localStorage.getItem(DATA_LS_PREFIX + key);
             if (raw) return resolve(JSON.parse(raw));
           } catch {}
-          resolve({ catches: [], checkins: [], customSpots: [], checklist: {}, gearBox: [], ownedLures: [] });
+          resolve({ catches: [], checkins: [], customSpots: [], savedSpots: [], deletedCatches: {}, checklist: {}, gearBox: [], ownedLures: [] });
         };
 
         if (!idb) return fallback();
@@ -2092,6 +2145,25 @@
       return true;
     }
 
+    function escHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function deletePhoto(photoId) {
+      if (!photoId) return;
+      const prev = photoUrlCache.get(photoId);
+      if (prev) {
+        URL.revokeObjectURL(prev);
+        photoUrlCache.delete(photoId);
+      }
+      await idbRequest('photos', 'readwrite', (store) => store.delete(photoId));
+    }
+
     function photoSrc(record) {
       if (!record) return '';
       if (record.photoId && photoUrlCache.has(record.photoId)) return photoUrlCache.get(record.photoId);
@@ -2168,9 +2240,12 @@
       const changes = [];
       const knownPhotoIds = [];
       const catches = userData.catches || [];
+      const deletedMap = userData.deletedCatches && typeof userData.deletedCatches === 'object'
+        ? userData.deletedCatches
+        : {};
       for (let i = 0; i < catches.length; i++) {
         const item = catches[i];
-        if (!item || !item.id) continue;
+        if (!item || !item.id || deletedMap[item.id]) continue;
         const change = {
           clientId: item.id,
           speciesId: item.speciesId || '',
@@ -2188,7 +2263,7 @@
           updatedAt: item.updatedAt || item.timestamp || new Date().toISOString()
         };
         const ready = !!(photoSrc(item) || item.photoId);
-        if (ready) knownPhotoIds.push(item.id);
+        if (ready && item.cloudPhotoSynced) knownPhotoIds.push(item.id);
         if (ready && !item.cloudPhotoSynced) {
           const dataUrl = await recordPhotoDataUrl(item);
           if (dataUrl && dataUrl.length <= 600000 && dataUrl.indexOf('data:image/jpeg;base64,') === 0) {
@@ -2200,7 +2275,13 @@
         }
         changes.push(change);
       }
-      return { changes, knownPhotoIds };
+      const deletes = Object.keys(deletedMap).map((clientId) => ({
+        clientId,
+        deletedAt: typeof deletedMap[clientId] === 'string' && deletedMap[clientId]
+          ? deletedMap[clientId]
+          : new Date().toISOString()
+      }));
+      return { changes, knownPhotoIds, deletes };
     }
 
     function mergeRemoteCatch(local, remote) {
@@ -2230,16 +2311,35 @@
       return next;
     }
 
-    async function absorbRemoteCatches(remoteList) {
+    async function absorbRemoteCatches(remoteList, remoteDeleted) {
+      if (!userData.deletedCatches || typeof userData.deletedCatches !== 'object' || Array.isArray(userData.deletedCatches)) {
+        userData.deletedCatches = {};
+      }
+      const deletedMap = userData.deletedCatches;
+      if (Array.isArray(remoteDeleted)) {
+        remoteDeleted.forEach((entry) => {
+          const id = typeof entry === 'string' ? entry : (entry && entry.clientId);
+          const at = (entry && entry.deletedAt) || new Date().toISOString();
+          if (id && (!deletedMap[id] || Date.parse(at) >= Date.parse(deletedMap[id] || 0))) deletedMap[id] = at;
+        });
+      }
       const remote = Array.isArray(remoteList) ? remoteList : [];
       const local = Array.isArray(userData.catches) ? userData.catches : [];
       const localById = {};
-      local.forEach((item) => { if (item && item.id) localById[item.id] = item; });
+      for (let i = 0; i < local.length; i++) {
+        const item = local[i];
+        if (!item || !item.id) continue;
+        if (deletedMap[item.id]) {
+          await deletePhoto(item.photoId);
+          continue;
+        }
+        localById[item.id] = item;
+      }
       const merged = [];
       const seen = {};
       for (let i = 0; i < remote.length; i++) {
         const row = remote[i];
-        if (!row || !row.clientId) continue;
+        if (!row || !row.clientId || deletedMap[row.clientId]) continue;
         const next = mergeRemoteCatch(localById[row.clientId], row);
         if (row.photoData) {
           const ok = await rememberPhoto(next.photoId, row.photoData);
@@ -2253,8 +2353,9 @@
         merged.push(next);
         seen[row.clientId] = true;
       }
-      local.forEach((item) => {
-        if (item && item.id && !seen[item.id]) merged.push(item);
+      Object.keys(localById).forEach((id) => {
+        const item = localById[id];
+        if (item && item.id && !seen[item.id] && !deletedMap[item.id]) merged.push(item);
       });
       merged.sort((a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0));
       userData.catches = merged;
@@ -2278,13 +2379,23 @@
       setCatchSyncStatus('Syncing catch log…');
       try {
         const payload = await buildSyncPayload();
-        const data = await cloudRpc('sync_angler_catches', {
+        const rpcArgs = {
           p_username_key: auth.usernameKey,
           p_password_hash: auth.passwordHash,
           p_changes: payload.changes,
-          p_known_photo_ids: payload.knownPhotoIds
-        });
-        await absorbRemoteCatches(data && data.catches);
+          p_known_photo_ids: payload.knownPhotoIds,
+          p_deletes: payload.deletes
+        };
+        let data;
+        try {
+          data = await cloudRpc('sync_angler_catches', rpcArgs);
+        } catch (err) {
+          const msg = String((err && err.message) || '');
+          if (!/PGRST202|Could not find the function|schema cache/i.test(msg)) throw err;
+          delete rpcArgs.p_deletes;
+          data = await cloudRpc('sync_angler_catches', rpcArgs);
+        }
+        await absorbRemoteCatches(data && data.catches, data && data.deletedIds);
         saveUserData();
         if (typeof renderProfile === 'function') renderProfile();
         const kept = (userData.catches || []).some((item) => item && item.photoKeptLocal);
@@ -2520,6 +2631,8 @@
         catches: Array.isArray(loaded.catches) ? loaded.catches : [],
         checkins: Array.isArray(loaded.checkins) ? loaded.checkins : [],
         customSpots: Array.isArray(loaded.customSpots) ? loaded.customSpots : [],
+        savedSpots: Array.isArray(loaded.savedSpots) ? loaded.savedSpots : [],
+        deletedCatches: loaded.deletedCatches && typeof loaded.deletedCatches === 'object' && !Array.isArray(loaded.deletedCatches) ? loaded.deletedCatches : {},
         checklist: loaded.checklist && typeof loaded.checklist === 'object' ? loaded.checklist : {},
         wsdLicence: loaded.wsdLicence || { number: '', expiry: '', photo: '' },
         spotCalibrations: loaded.spotCalibrations || {},
@@ -2992,9 +3105,58 @@
       showToast(`Saved custom spot "${name}"!`);
     }
 
+    function isCustomSpot(spotId) {
+      return (userData.customSpots || []).some(s => s.id === spotId);
+    }
+
+    function isSpotSaved(spotId) {
+      return Array.isArray(userData.savedSpots) && userData.savedSpots.indexOf(spotId) >= 0;
+    }
+
+    function updateSpotSaveButton(spotId) {
+      const btn = document.getElementById('btn-spot-save');
+      if (!btn) return;
+      const saved = isSpotSaved(spotId);
+      btn.className = 'btn ' + (saved ? 'btn-amber' : 'btn-ghost') + ' btn-full';
+      btn.textContent = saved ? '★ Saved to Fish' : '☆ Save Spot';
+    }
+
+    function toggleSavedSpot(spotId, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (!spotId) return;
+      if (!Array.isArray(userData.savedSpots)) userData.savedSpots = [];
+      const idx = userData.savedSpots.indexOf(spotId);
+      if (idx >= 0) {
+        userData.savedSpots.splice(idx, 1);
+        showToast('Removed from saved spots.');
+      } else {
+        userData.savedSpots.push(spotId);
+        showToast('Saved spot to your list.');
+      }
+      saveUserData();
+      updateSpotSaveButton(spotId);
+      renderMapAndList();
+      if (typeof renderProfile === 'function') renderProfile();
+    }
+
+    function deleteCustomSpot(spotId, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      const spot = (userData.customSpots || []).find(s => s.id === spotId);
+      if (!spot) return;
+      if (!window.confirm('Delete custom spot "' + spot.name + '"?')) return;
+      userData.customSpots = (userData.customSpots || []).filter(s => s.id !== spotId);
+      if (userData.spotCalibrations) delete userData.spotCalibrations[spotId];
+      if (Array.isArray(userData.savedSpots)) userData.savedSpots = userData.savedSpots.filter(id => id !== spotId);
+      saveUserData();
+      if (activeSpotId === spotId && typeof closeSpotSubpage === 'function') closeSpotSubpage();
+      renderMapAndList();
+      if (typeof renderProfile === 'function') renderProfile();
+      showToast('Deleted custom spot "' + spot.name + '".');
+    }
+
     function setMapFilter(filter) {
       mapFilter = filter;
-      ['all', 'saltwater', 'freshwater', 'offshore', 'visited'].forEach(f => {
+      ['all', 'saltwater', 'freshwater', 'offshore', 'visited', 'saved'].forEach(f => {
         const el = document.getElementById('map-filter-' + f);
         if (el) el.classList.toggle('active', f === filter);
       });
@@ -3049,10 +3211,20 @@
     }
 
     function renderMapAndList() {
+      const allSpots = getAllSpots();
       const visitedSet = new Set((userData.checkins || []).map(c => c.spotId));
-      let spots = getAllSpots();
+      const savedSet = new Set(userData.savedSpots || []);
+      const savedCount = allSpots.filter(s => savedSet.has(s.id)).length;
+      const savedChip = document.getElementById('map-filter-saved');
+      if (savedChip) savedChip.textContent = savedCount ? `★ Saved (${savedCount})` : '★ Saved';
+
+      const searchEl = document.getElementById('map-spot-search');
+      const query = (searchEl && searchEl.value ? searchEl.value : '').trim().toLowerCase();
+      let spots = allSpots;
       if (mapFilter === 'visited') spots = spots.filter(s => visitedSet.has(s.id));
+      else if (mapFilter === 'saved') spots = spots.filter(s => savedSet.has(s.id));
       else if (mapFilter !== 'all') spots = spots.filter(s => s.type === mapFilter);
+      if (query) spots = spots.filter(s => (s.name || '').toLowerCase().indexOf(query) >= 0);
 
       if (userGPS) {
         spots = spots.map(s => ({ ...s, distKm: haversineKm(userGPS.lat, userGPS.lng, s.lat, s.lng) }))
@@ -3079,23 +3251,35 @@
 
       const listEl = document.getElementById('spot-list-container');
       if (!spots.length) {
-        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No spots match this filter yet. Tap any spot to check in with a photo!</div>`;
+        const msg = query
+          ? `No spots match "${escHtml(query)}".`
+          : (mapFilter === 'saved'
+            ? 'No saved spots yet. Tap ☆ on any spot to build your want-to-fish list.'
+            : 'No spots match this filter yet. Tap any spot to check in with a photo!');
+        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">${msg}</div>`;
         return;
       }
 
       listEl.innerHTML = spots.map(s => {
         const isVisited = visitedSet.has(s.id);
+        const saved = savedSet.has(s.id);
+        const custom = isCustomSpot(s.id);
         const dotColor = isVisited ? 'var(--emerald)' : (s.type === 'freshwater' ? 'var(--cyan)' : (s.type === 'offshore' ? 'var(--purple)' : 'var(--teal)'));
         const badgeCls = s.type === 'freshwater' ? 'badge-cyan' : (s.type === 'offshore' ? 'badge-purple' : 'badge-emerald');
         const distTxt = typeof s.distKm === 'number' ? ` • ${s.distKm.toFixed(1)} km` : '';
+        const idAttr = escHtml(s.id);
         return `
-          <div class="spot-list-item" onclick="openSpotSubpage('${s.id}')">
+          <div class="spot-list-item" data-id="${idAttr}" onclick="openSpotSubpage(this.getAttribute('data-id'))">
             <div class="spot-dot" style="background:${dotColor};"></div>
             <div class="spot-info">
-              <div class="spot-name">${s.name} ${isVisited ? '✓' : ''}</div>
-              <div class="spot-meta">${s.district}${distTxt} • Max ${s.maxDepth}m</div>
+              <div class="spot-name">${escHtml(s.name)} ${isVisited ? '✓' : ''}</div>
+              <div class="spot-meta">${escHtml(s.district)}${distTxt} • Max ${s.maxDepth}m</div>
             </div>
-            <span class="badge ${badgeCls}">${s.type === 'offshore' ? '⛵ Offshore' : (s.type === 'freshwater' ? 'Reservoir' : 'Shore')}</span>
+            <div class="spot-row-actions">
+              <span class="badge ${badgeCls}">${s.type === 'offshore' ? '⛵ Offshore' : (s.type === 'freshwater' ? 'Reservoir' : 'Shore')}</span>
+              <button type="button" class="icon-btn ${saved ? 'saved' : ''}" data-id="${idAttr}" aria-label="${saved ? 'Remove from saved spots' : 'Save spot'}" onclick="toggleSavedSpot(this.getAttribute('data-id'), event)">${saved ? '★' : '☆'}</button>
+              ${custom ? `<button type="button" class="icon-btn danger" data-id="${idAttr}" aria-label="Delete custom spot" onclick="deleteCustomSpot(this.getAttribute('data-id'), event)">✕</button>` : ''}
+            </div>
           </div>
         `;
       }).join('');
@@ -3575,6 +3759,7 @@
     // =========================================================================
     let pendingCheckinPhoto = null;
     let pendingCatchPhoto = null;
+    let editingCatchId = null;
     let checkinPreviewUrl = '';
     let catchPreviewUrl = '';
     let feedPreviewUrl = '';
@@ -3615,6 +3800,7 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
+      if (id === 'modal-catch') editingCatchId = null;
     }
 
     function compressPhoto(file) {
@@ -3694,8 +3880,32 @@
       showToast(`Checked in at ${spot.name}!`);
     }
 
+    function fillCatchSelects(speciesId, spotId, spotName) {
+      const spSel = document.getElementById('catch-species');
+      spSel.innerHTML = HK_SPECIES.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)} (${escHtml(s.cantonese)})</option>`).join('');
+      if (speciesId) spSel.value = speciesId;
+      const spotSel = document.getElementById('catch-spot');
+      const spots = getAllSpots();
+      spotSel.innerHTML = spots.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`).join('');
+      if (spotId && spots.some(s => s.id === spotId)) {
+        spotSel.value = spotId;
+      } else if (spotName) {
+        const opt = document.createElement('option');
+        opt.value = spotId || '';
+        opt.textContent = spotName;
+        spotSel.prepend(opt);
+        spotSel.value = opt.value;
+      }
+    }
+
     function openCatchModal(preSpotId, preSpeciesId) {
+      editingCatchId = null;
       pendingCatchPhoto = null;
+      document.getElementById('catch-modal-title').textContent = '🎣 Log Photo-Verified Catch';
+      document.getElementById('catch-photo-label').textContent = 'Mandatory Catch Photo *';
+      document.getElementById('btn-submit-catch').textContent = '🏆 Save Verified Catch';
+      const shareRow = document.getElementById('catch-share-row');
+      if (shareRow) shareRow.classList.remove('hidden');
       document.getElementById('catch-photo-preview').classList.add('hidden');
       document.getElementById('catch-photo-drop').classList.remove('has-photo');
       document.getElementById('catch-photo-hint').textContent = '📷 Tap to Attach Catch Photo (Required)';
@@ -3706,19 +3916,46 @@
       const shareBox = document.getElementById('catch-share-feed');
       if (shareBox) shareBox.checked = false;
       document.getElementById('btn-submit-catch').disabled = true;
-
-      const spSel = document.getElementById('catch-species');
-      spSel.innerHTML = HK_SPECIES.map(s => `<option value="${s.id}">${s.name} (${s.cantonese})</option>`).join('');
-      if (preSpeciesId) spSel.value = preSpeciesId;
-
-      const spotSel = document.getElementById('catch-spot');
-      spotSel.innerHTML = getAllSpots().map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-      if (preSpotId) spotSel.value = preSpotId;
-
+      fillCatchSelects(preSpeciesId, preSpotId, '');
       document.getElementById('modal-catch').classList.remove('hidden');
     }
 
-    function updateCatchEstimator() {
+    function openEditCatchModal(catchId) {
+      const rec = (userData.catches || []).find(c => c.id === catchId);
+      if (!rec) return;
+      editingCatchId = catchId;
+      pendingCatchPhoto = null;
+      document.getElementById('catch-modal-title').textContent = '✏️ Edit Logged Catch';
+      document.getElementById('catch-photo-label').textContent = 'Catch Photo';
+      document.getElementById('btn-submit-catch').textContent = '💾 Save Changes';
+      const shareRow = document.getElementById('catch-share-row');
+      if (shareRow) shareRow.classList.add('hidden');
+      const shareBox = document.getElementById('catch-share-feed');
+      if (shareBox) shareBox.checked = false;
+      fillCatchSelects(rec.speciesId, rec.spotId, rec.spotName);
+      document.getElementById('catch-length').value = rec.length || '';
+      document.getElementById('catch-weight').value = rec.weight || '';
+      document.getElementById('catch-bait').value = rec.bait || '';
+      const prev = document.getElementById('catch-photo-preview');
+      const drop = document.getElementById('catch-photo-drop');
+      const hint = document.getElementById('catch-photo-hint');
+      const existingSrc = photoSrc(rec);
+      if (existingSrc) {
+        prev.src = existingSrc;
+        prev.classList.remove('hidden');
+        drop.classList.add('has-photo');
+        hint.textContent = '✓ Current Photo Kept (Tap to Replace)';
+      } else {
+        prev.classList.add('hidden');
+        drop.classList.remove('has-photo');
+        hint.textContent = '📷 Tap to Attach Replacement Photo (Optional)';
+      }
+      updateCatchEstimator(true);
+      validateCatchForm();
+      document.getElementById('modal-catch').classList.remove('hidden');
+    }
+
+    function updateCatchEstimator(preserveWeight) {
       const sp = HK_SPECIES.find(s => s.id === document.getElementById('catch-species').value);
       const len = Number(document.getElementById('catch-length').value || 0);
       const box = document.getElementById('catch-wsd-check');
@@ -3727,7 +3964,7 @@
         return;
       }
       const estWt = estimateSpeciesWeightKg(sp, len);
-      document.getElementById('catch-weight').value = estWt;
+      if (!preserveWeight) document.getElementById('catch-weight').value = estWt;
       const leg = checkWsdLegality(sp, len);
       box.innerHTML = `<strong>Est. Weight: ~${estWt} kg</strong><span class="badge ${leg.cls}">${leg.text}</span>`;
       box.classList.remove('hidden');
@@ -3735,16 +3972,51 @@
 
     function validateCatchForm() {
       const len = Number(document.getElementById('catch-length').value || 0);
-      document.getElementById('btn-submit-catch').disabled = !(pendingCatchPhoto && len > 0);
+      document.getElementById('btn-submit-catch').disabled = !((editingCatchId || pendingCatchPhoto) && len > 0);
     }
 
     async function submitCatch() {
       const sp = HK_SPECIES.find(s => s.id === document.getElementById('catch-species').value);
-      const spot = getAllSpots().find(s => s.id === document.getElementById('catch-spot').value);
+      const spotVal = document.getElementById('catch-spot').value;
+      const spot = getAllSpots().find(s => s.id === spotVal);
       const len = Number(document.getElementById('catch-length').value || 0);
       const wt = Number(document.getElementById('catch-weight').value || 0) || estimateSpeciesWeightKg(sp, len);
-      if (!sp || !pendingCatchPhoto || len <= 0) return;
+      if (!sp || len <= 0) return;
       const bait = document.getElementById('catch-bait').value.trim();
+
+      if (editingCatchId) {
+        const rec = (userData.catches || []).find(c => c.id === editingCatchId);
+        if (!rec) return;
+        rec.speciesId = sp.id;
+        rec.speciesName = sp.name;
+        rec.cantonese = sp.cantonese;
+        rec.tier = sp.tier || 1;
+        rec.rarity = sp.rarity;
+        rec.length = len;
+        rec.weight = wt;
+        rec.spotId = spot ? spot.id : (spotVal || '');
+        rec.spotName = spot ? spot.name : (rec.spotName || 'Hong Kong');
+        rec.bait = bait || 'Lure / Bait';
+        rec.updatedAt = new Date().toISOString();
+        if (pendingCatchPhoto) {
+          const photoId = rec.photoId || ('ph_' + rec.id);
+          rec.photoId = photoId;
+          const stored = await rememberPhoto(photoId, pendingCatchPhoto);
+          if (!stored) rec.photo = await blobToDataUrl(pendingCatchPhoto);
+          else delete rec.photo;
+          rec.cloudPhotoSynced = false;
+          delete rec.photoKeptLocal;
+        }
+        editingCatchId = null;
+        saveUserData();
+        syncCatchLog();
+        closeModal('modal-catch');
+        renderProfile();
+        showToast(`Updated ${len}cm ${sp.name}.`);
+        return;
+      }
+
+      if (!pendingCatchPhoto) return;
       const share = !!(document.getElementById('catch-share-feed') && document.getElementById('catch-share-feed').checked);
       const photoBlob = pendingCatchPhoto;
       const id = newRecordId('cat_');
@@ -3801,6 +4073,34 @@
       }
     }
 
+    async function deleteCatch(catchId) {
+      const rec = (userData.catches || []).find(c => c.id === catchId);
+      if (!rec) return;
+      if (!window.confirm(`Delete ${rec.length}cm ${rec.speciesName} from your catch log?`)) return;
+      userData.catches = (userData.catches || []).filter(c => c.id !== catchId);
+      if (!userData.deletedCatches || typeof userData.deletedCatches !== 'object' || Array.isArray(userData.deletedCatches)) {
+        userData.deletedCatches = {};
+      }
+      userData.deletedCatches[catchId] = new Date().toISOString();
+      await deletePhoto(rec.photoId);
+      saveUserData();
+      renderProfile();
+      syncCatchLog();
+      showToast('Catch deleted.');
+    }
+
+    async function deleteCheckin(checkinId) {
+      const rec = (userData.checkins || []).find(v => v.id === checkinId);
+      if (!rec) return;
+      if (!window.confirm(`Delete check-in at ${rec.spotName}?`)) return;
+      userData.checkins = (userData.checkins || []).filter(v => v.id !== checkinId);
+      await deletePhoto(rec.photoId);
+      saveUserData();
+      renderProfile();
+      renderMapAndList();
+      showToast('Check-in deleted.');
+    }
+
     // =========================================================================
     // 11B. COMMUNITY FEED (SHARED SUPABASE POSTS)
     // =========================================================================
@@ -3817,6 +4117,81 @@
     let feedLoadToken = 0;
     let feedPosts = [];
     let feedHasMore = false;
+    let feedFilters = { species: '', spot: '', angler: '' };
+    let feedFilterTimer = null;
+
+    function escapeIlike(str) {
+      return String(str || '').replace(/[\\%_]/g, (ch) => '\\' + ch);
+    }
+
+    function hasActiveFeedFilters() {
+      return !!(feedFilters.species || feedFilters.spot || feedFilters.angler);
+    }
+
+    function fillFeedFilterChoices() {
+      const sel = document.getElementById('feed-filter-species');
+      if (sel && !sel.options.length && typeof HK_SPECIES !== 'undefined') {
+        const all = document.createElement('option');
+        all.value = '';
+        all.textContent = 'All species';
+        sel.appendChild(all);
+        HK_SPECIES.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.name;
+          opt.textContent = item.cantonese ? `${item.name} (${item.cantonese})` : item.name;
+          sel.appendChild(opt);
+        });
+      }
+      fillFeedChoices();
+      const list = document.getElementById('feed-spot-list');
+      if (list && typeof getAllSpots === 'function') {
+        const existing = {};
+        Array.prototype.forEach.call(list.children, (opt) => { existing[opt.value] = true; });
+        getAllSpots().forEach((spot) => {
+          if (!spot || !spot.name || existing[spot.name]) return;
+          const opt = document.createElement('option');
+          opt.value = spot.name;
+          list.appendChild(opt);
+        });
+      }
+    }
+
+    function syncFeedFilterState() {
+      const sp = document.getElementById('feed-filter-species');
+      const spot = document.getElementById('feed-filter-spot');
+      const angler = document.getElementById('feed-filter-angler');
+      feedFilters = {
+        species: sp ? sp.value.trim() : '',
+        spot: spot ? spot.value.trim() : '',
+        angler: angler ? angler.value.trim() : ''
+      };
+      const clearBtn = document.getElementById('btn-feed-filter-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !hasActiveFeedFilters());
+    }
+
+    function applyFeedFilters() {
+      clearTimeout(feedFilterTimer);
+      syncFeedFilterState();
+      loadCommunityFeed();
+    }
+
+    function onFeedFilterInput() {
+      syncFeedFilterState();
+      clearTimeout(feedFilterTimer);
+      feedFilterTimer = setTimeout(() => loadCommunityFeed(), 300);
+    }
+
+    function clearFeedFilters() {
+      clearTimeout(feedFilterTimer);
+      const sp = document.getElementById('feed-filter-species');
+      const spot = document.getElementById('feed-filter-spot');
+      const angler = document.getElementById('feed-filter-angler');
+      if (sp) sp.value = '';
+      if (spot) spot.value = '';
+      if (angler) angler.value = '';
+      syncFeedFilterState();
+      loadCommunityFeed();
+    }
 
     function loadFeedSdk() {
       if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
@@ -4127,7 +4502,21 @@
       if (!list || !status) return;
       list.replaceChildren();
       if (!posts.length) {
-        showFeedMessage('No community posts yet. Share a catch or a session from the water.', true);
+        if (hasActiveFeedFilters()) {
+          status.classList.remove('hidden');
+          status.replaceChildren();
+          const p = document.createElement('p');
+          p.textContent = 'No community posts match these filters.';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-ghost';
+          btn.textContent = 'Clear filters';
+          btn.addEventListener('click', () => clearFeedFilters());
+          status.appendChild(p);
+          status.appendChild(btn);
+        } else {
+          showFeedMessage('No community posts yet. Share a catch or a session from the water.', true);
+        }
         const more = document.getElementById('feed-more-wrap');
         if (more) more.classList.add('hidden');
         return;
@@ -4143,13 +4532,22 @@
 
     async function fetchFeedPage(reset) {
       const token = feedLoadToken;
+      const filters = {
+        species: feedFilters.species,
+        spot: feedFilters.spot,
+        angler: feedFilters.angler
+      };
       const client = await getFeedClient();
       if (token !== feedLoadToken) return;
       if (!client) throw new Error('Community feed is offline right now.');
       const from = reset ? 0 : feedPosts.length;
-      const { data, error } = await client
+      let query = client
         .from('feed_posts')
-        .select('id,author_username,author_account_id,kind,title,notes,species,size_cm,spot_name,photo_path,photo_url,created_at')
+        .select('id,author_username,author_account_id,kind,title,notes,species,size_cm,spot_name,photo_path,photo_url,created_at');
+      if (filters.species) query = query.eq('species', filters.species);
+      if (filters.spot) query = query.ilike('spot_name', '%' + escapeIlike(filters.spot) + '%');
+      if (filters.angler) query = query.ilike('author_username', '%' + escapeIlike(filters.angler) + '%');
+      const { data, error } = await query
         .order('created_at', { ascending: false })
         .range(from, from + FEED_PAGE_SIZE - 1);
       if (token !== feedLoadToken) return;
@@ -4165,6 +4563,8 @@
 
     async function loadCommunityFeed() {
       const token = ++feedLoadToken;
+      fillFeedFilterChoices();
+      syncFeedFilterState();
       const list = document.getElementById('feed-list');
       const hadCards = !!(list && list.children.length);
       feedPosts = [];
@@ -4524,8 +4924,11 @@
         document.getElementById('trophy-unique-sub').textContent = `${unique.cantonese} • ${unique.spotName}`;
       } else {
         document.getElementById('trophy-biggest').textContent = '—';
+        document.getElementById('trophy-biggest-sub').textContent = 'Log a photo-verified catch';
         document.getElementById('trophy-top').textContent = '—';
+        document.getElementById('trophy-top-sub').textContent = 'Highest rarity species';
         document.getElementById('trophy-unique').textContent = '—';
+        document.getElementById('trophy-unique-sub').textContent = 'Rarest logged species';
       }
 
       // Catch Pattern Analytics
@@ -4536,15 +4939,15 @@
         analyticsEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">Log catches to automatically analyze your best tide phase, water temperature, and top lures.</div>`;
       } else {
         const mode = (arr) => arr.sort((a, b) => arr.filter(v => v === b).length - arr.filter(v => v === a).length)[0];
-        const bestTide = mode(stamped.map(c => c.telemetry.tide));
-        const avgTemp = Math.round(stamped.reduce((s, c) => s + (c.telemetry.temp || 23), 0) / stamped.length);
-        const topBait = mode(stamped.map(c => c.bait));
+        const bestTide = mode(stamped.map(c => c.telemetry && c.telemetry.tide)) || '—';
+        const avgTemp = Math.round(stamped.reduce((s, c) => s + ((c.telemetry && c.telemetry.temp) || 23), 0) / stamped.length);
+        const topBait = mode(stamped.map(c => c.bait)) || '—';
         analyticsEl.innerHTML = `
           <div class="analytics-grid">
-            <div class="stat-box"><div class="stat-val" style="font-size:15px;color:var(--teal);">${bestTide.toUpperCase()}</div><div class="stat-lbl">Best Tide Phase</div></div>
+            <div class="stat-box"><div class="stat-val" style="font-size:15px;color:var(--teal);">${escHtml(String(bestTide).toUpperCase())}</div><div class="stat-lbl">Best Tide Phase</div></div>
             <div class="stat-box"><div class="stat-val" style="font-size:15px;color:var(--amber);">${avgTemp}°C</div><div class="stat-lbl">Avg Bite Temp</div></div>
           </div>
-          <div class="info-row emerald" style="margin-top:8px;"><strong>Top Performing Lure / Bait</strong>${topBait}</div>
+          <div class="info-row emerald" style="margin-top:8px;"><strong>Top Performing Lure / Bait</strong>${escHtml(topBait)}</div>
         `;
       }
 
@@ -4559,29 +4962,57 @@
 
       // Catch History
       const catchListEl = document.getElementById('catch-log-list');
-      catchListEl.innerHTML = catches.length ? catches.map(c => `
+      catchListEl.innerHTML = catches.length ? catches.map(c => {
+        const src = photoSrc(c);
+        const caption = `${c.speciesName} — ${c.length}cm (${c.spotName})`;
+        return `
         <div class="log-photo-card">
-          <img ${photoSrc(c) ? `src="${photoSrc(c)}"` : ''} class="log-photo-thumb" alt="${c.speciesName}" onclick="openLightbox(this.src, '${c.speciesName} — ${c.length}cm (${c.spotName})')" />
+          <img ${src ? `src="${src}"` : ''} class="log-photo-thumb" alt="${escHtml(caption)}" onclick="if(this.getAttribute('src')) openLightbox(this.src, this.alt)" />
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:13px;">${c.speciesName} (${c.cantonese}) • ${c.length} cm</div>
-            <div style="font-size:11px;color:var(--teal);">${c.spotName} • ${c.weight} kg</div>
-            <div style="font-size:11px;color:var(--muted);">${c.bait} • ${new Date(c.timestamp).toLocaleDateString()}</div>
+            <div style="font-weight:800;font-size:13px;">${escHtml(c.speciesName)} (${escHtml(c.cantonese)}) • ${escHtml(c.length)} cm</div>
+            <div style="font-size:11px;color:var(--teal);">${escHtml(c.spotName)} • ${escHtml(c.weight)} kg</div>
+            <div style="font-size:11px;color:var(--muted);">${escHtml(c.bait)} • ${escHtml(new Date(c.timestamp).toLocaleDateString())}</div>
           </div>
-        </div>
-      `).join('') : `<div style="font-size:12px;color:var(--muted);">No catches logged yet. Tap <b>+ Log Catch</b> with a catch photo!</div>`;
+          <div class="log-actions">
+            <button type="button" class="icon-btn" data-id="${escHtml(c.id)}" onclick="openEditCatchModal(this.getAttribute('data-id'))">Edit</button>
+            <button type="button" class="icon-btn danger" data-id="${escHtml(c.id)}" onclick="deleteCatch(this.getAttribute('data-id'))">Delete</button>
+          </div>
+        </div>`;
+      }).join('') : `<div style="font-size:12px;color:var(--muted);">No catches logged yet. Tap <b>+ Log Catch</b> with a catch photo!</div>`;
+
+      const savedSpots = (userData.savedSpots || []).map(id => getAllSpots().find(s => s.id === id)).filter(Boolean);
+      const savedBadge = document.getElementById('saved-spots-badge');
+      if (savedBadge) savedBadge.textContent = `${savedSpots.length} Saved`;
+      const savedListEl = document.getElementById('saved-spots-list');
+      if (savedListEl) {
+        savedListEl.innerHTML = savedSpots.length ? savedSpots.map(s => `
+          <div class="spot-list-item" style="margin-bottom:8px;" data-id="${escHtml(s.id)}" onclick="openSpotSubpage(this.getAttribute('data-id'))">
+            <div class="spot-info">
+              <div class="spot-name">★ ${escHtml(s.name)}</div>
+              <div class="spot-meta">${escHtml(s.district)} • Max ${escHtml(s.maxDepth)}m</div>
+            </div>
+            <button type="button" class="icon-btn danger" data-id="${escHtml(s.id)}" onclick="toggleSavedSpot(this.getAttribute('data-id'), event)">Remove</button>
+          </div>
+        `).join('') : `<div style="font-size:12px;color:var(--muted);">No saved spots yet. Tap ☆ on any spot on the Map tab to save it here.</div>`;
+      }
 
       // Visited Check-ins
       const visitListEl = document.getElementById('visited-log-list');
-      visitListEl.innerHTML = checkins.length ? checkins.map(v => `
+      visitListEl.innerHTML = checkins.length ? checkins.map(v => {
+        const src = photoSrc(v);
+        return `
         <div class="log-photo-card">
-          <img ${photoSrc(v) ? `src="${photoSrc(v)}"` : ''} class="log-photo-thumb" alt="${v.spotName}" onclick="openLightbox(this.src, '${v.spotName}')" />
+          <img ${src ? `src="${src}"` : ''} class="log-photo-thumb" alt="${escHtml(v.spotName)}" onclick="if(this.getAttribute('src')) openLightbox(this.src, this.alt)" />
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:13px;">${v.spotName}</div>
-            <div style="font-size:11px;color:var(--emerald);">${v.district} • ${new Date(v.timestamp).toLocaleDateString()}</div>
-            ${v.notes ? `<div style="font-size:11px;color:var(--muted);">${v.notes}</div>` : ''}
+            <div style="font-weight:800;font-size:13px;">${escHtml(v.spotName)}</div>
+            <div style="font-size:11px;color:var(--emerald);">${escHtml(v.district)} • ${escHtml(new Date(v.timestamp).toLocaleDateString())}</div>
+            ${v.notes ? `<div style="font-size:11px;color:var(--muted);">${escHtml(v.notes)}</div>` : ''}
           </div>
-        </div>
-      `).join('') : `<div style="font-size:12px;color:var(--muted);">No visited spots checked in yet. Open any spot on the map and attach a location photo!</div>`;
+          <div class="log-actions">
+            <button type="button" class="icon-btn danger" data-id="${escHtml(v.id)}" onclick="deleteCheckin(this.getAttribute('data-id'))">Delete</button>
+          </div>
+        </div>`;
+      }).join('') : `<div style="font-size:12px;color:var(--muted);">No visited spots checked in yet. Open any spot on the map and attach a location photo!</div>`;
 
       updatePWAHealth();
     }
@@ -4754,6 +5185,11 @@
           const parsed = JSON.parse(e.target.result);
           if (!parsed.data) throw new Error('Invalid');
           userData = parsed.data;
+          if (!Array.isArray(userData.savedSpots)) userData.savedSpots = [];
+          if (!userData.deletedCatches || typeof userData.deletedCatches !== 'object' || Array.isArray(userData.deletedCatches)) userData.deletedCatches = {};
+          if (!Array.isArray(userData.catches)) userData.catches = [];
+          if (!Array.isArray(userData.checkins)) userData.checkins = [];
+          if (!Array.isArray(userData.customSpots)) userData.customSpots = [];
           await hydrateStoredPhotos(userData);
           saveUserData();
           renderMapAndList();
@@ -4860,6 +5296,9 @@
       const badge = document.getElementById('subpage-type-badge');
       badge.className = `badge ${spot.type === 'offshore' ? 'badge-purple' : (spot.type === 'freshwater' ? 'badge-cyan' : 'badge-emerald')}`;
       badge.textContent = spot.type === 'offshore' ? '⛵ Offshore' : (spot.type === 'freshwater' ? 'Reservoir' : 'Shore');
+      updateSpotSaveButton(spot.id);
+      const delCustomBtn = document.getElementById('btn-spot-delete-custom');
+      if (delCustomBtn) delCustomBtn.classList.toggle('hidden', !isCustomSpot(spot.id));
 
       document.getElementById('subpage-cast').textContent = spot.cast;
       document.getElementById('subpage-tackle').innerHTML = (spot.tackle || []).map((t, i) => `<div class="info-row"><strong>Setup ${i + 1}</strong>${t}</div>`).join('');
