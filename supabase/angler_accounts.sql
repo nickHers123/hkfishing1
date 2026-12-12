@@ -43,6 +43,7 @@ begin
   )
   returning * into v_row;
   return jsonb_build_object(
+    'id', v_row.id,
     'username', v_row.username,
     'district', v_row.district,
     'createdAt', (extract(epoch from v_row.created_at) * 1000)::bigint
@@ -60,6 +61,7 @@ security definer
 set search_path = public
 as $$
   select jsonb_build_object(
+    'id', id,
     'username', username,
     'district', district,
     'createdAt', (extract(epoch from created_at) * 1000)::bigint
