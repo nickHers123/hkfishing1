@@ -1751,7 +1751,7 @@
     const SESSION_KEY = 'hk_angler_session_v2';
     const DATA_LS_PREFIX = 'hk_angler_data_v2_';
     const CLOUD_AUTH_KEY = 'hk_angler_cloud_auth_v1';
-    const PWA_CACHE = 'hk-angler-v13';
+    const PWA_CACHE = 'hk-angler-v14';
     const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
     const FEED_PAGE_SIZE = 20;
     const CLOUD_URL = 'https://qqxrmxwobsjoahdwopsw.supabase.co';
@@ -2956,6 +2956,13 @@
     // 5. WIKIMEDIA COMMONS FACTUAL PHOTO LOADER & FALLBACK SVGs
     // =========================================================================
     const wikiPhotoCache = {};
+    const wikiPhotoInflight = {};
+    let wikiActive = 0;
+    const wikiQueue = [];
+    let speciesPhotoSeq = 0;
+    let speciesVetQueue = [];
+    let speciesVetTimer = null;
+    let speciesVetChain = Promise.resolve();
     const SPOT_FALLBACK_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f2942"/><stop offset="100%" stop-color="#0b1320"/></linearGradient></defs><rect width="600" height="260" fill="url(#g)"/><path d="M0 175 Q150 145 300 175 T600 175 L600 260 L0 260 Z" fill="#14b8a6" fill-opacity="0.22"/><path d="M0 195 Q150 170 300 195 T600 195 L600 260 L0 260 Z" fill="#06b6d4" fill-opacity="0.28"/><circle cx="480" cy="65" r="26" fill="#f59e0b" fill-opacity="0.35"/><text x="300" y="125" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="700" text-anchor="middle">Hong Kong Fishing Ground</text></svg>`)}`;
     const FISH_FALLBACK_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#08111e"/><path d="M45 80 C70 42 135 42 168 80 C135 118 70 118 45 80 Z" fill="#14b8a6" fill-opacity="0.35" stroke="#14b8a6" stroke-width="3"/><polygon points="168,80 202,55 194,80 202,105" fill="#06b6d4" fill-opacity="0.5"/><circle cx="72" cy="74" r="4" fill="#f1f5f9"/></svg>`)}`;
 
@@ -2963,41 +2970,320 @@
       return !/(map|diagram|chart|logo|icon|flag|seal|coat_of_arms|location|distribution|range|plan|station_exit|mtr_exit|skeleton|skull|preserved|jar)/i.test(title);
     }
 
+    function runWikiQueued(fn) {
+      return new Promise((resolve, reject) => {
+        const next = () => {
+          wikiActive++;
+          Promise.resolve().then(fn).then(resolve, reject).finally(() => {
+            wikiActive--;
+            if (wikiQueue.length) wikiQueue.shift()();
+          });
+        };
+        if (wikiActive < 4) next();
+        else wikiQueue.push(next);
+      });
+    }
+
+    async function fetchJsonWithRetry(url) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+          const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+          if (res.ok) return await res.json();
+          const retryable = res.status === 429 || res.status >= 500;
+          if (retryable && attempt === 0) {
+            const headerWait = parseInt(res.headers.get('Retry-After'), 10);
+            const waitMs = Math.min((headerWait > 0 ? headerWait : 1) * 1000, 2000);
+            await new Promise(r => setTimeout(r, waitMs));
+            continue;
+          }
+          return null;
+        } catch {
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 500));
+            continue;
+          }
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      return null;
+    }
+
+    function usableWikiImage(url) {
+      return typeof url === 'string' && /^https?:\/\//i.test(url);
+    }
+
+    function wikiFileTitleFromUrl(url) {
+      try {
+        const parts = decodeURIComponent(new URL(url).pathname).split('/');
+        const px = parts.findIndex(p => /^\d+px-/i.test(p));
+        const file = px > 0 ? parts[px - 1] : parts[parts.length - 1];
+        if (!file) return '';
+        return 'File:' + file.replace(/_/g, ' ');
+      } catch {
+        return '';
+      }
+    }
+
+    function normWikiFile(title) {
+      return String(title || '').replace(/^File:/i, '').replace(/_/g, ' ').trim().toLowerCase();
+    }
+
+    function fileCategoriesMarkIllustration(categories) {
+      return (categories || []).some(c => /\b(illustrations?|drawings?)\b/i.test(c));
+    }
+
+    function speciesFileScore(title, categories, epithet, genus) {
+      const blob = `${title} ${(categories || []).join(' ')}`.toLowerCase();
+      if (/illustrat|drawing|\bdiagram\b|\bicon\b|\blogo\b|\bmap\b|\bchart\b|preserved|specimen|\bfigure\b|book images|extracted image|fried|cooked|\bmeat\b|\btofu\b|dim sum|\bdish\b/.test(blob)) return -1;
+      let score = 1;
+      const titleL = String(title || '').toLowerCase();
+      const catL = (categories || []).join(' ').toLowerCase();
+      const epithetL = String(epithet || '').toLowerCase();
+      const genusL = String(genus || '').toLowerCase();
+      if (epithetL && titleL.includes(epithetL)) score += 5;
+      else if (epithetL && catL.includes(epithetL)) score += 4;
+      else if (genusL && titleL.includes(genusL)) score += 2;
+      else score -= 2;
+      if (catL.includes('photograph')) score += 1;
+      return score;
+    }
+
     async function fetchWikiMedia(wikiTitle, isSpecies) {
       if (!wikiTitle) return { main: null, gallery: [] };
-      if (wikiPhotoCache[wikiTitle]) return wikiPhotoCache[wikiTitle];
-      try {
-        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages|images&pithumbsize=800&imlimit=12&format=json&origin=*`);
-        const data = await res.json();
-        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
-        const page = pages[0];
-        let main = page && page.thumbnail ? page.thumbnail.source : null;
-        const gallery = [];
+      const cacheKey = isSpecies ? `sp:${wikiTitle}` : wikiTitle;
+      if (wikiPhotoCache[cacheKey]) return wikiPhotoCache[cacheKey];
+      if (wikiPhotoInflight[cacheKey]) return wikiPhotoInflight[cacheKey];
 
-        if (!isSpecies && page && Array.isArray(page.images)) {
-          const validFiles = page.images
-            .map(i => i.title)
-            .filter(t => /\.(jpe?g|png|webp)$/i.test(t) && isCleanPhotoTitle(t))
-            .slice(0, 5);
-          if (validFiles.length) {
-            const imgRes = await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(validFiles.join('|'))}&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*`);
-            const imgData = await imgRes.json();
-            const imgPages = imgData && imgData.query && imgData.query.pages ? Object.values(imgData.query.pages) : [];
-            imgPages.forEach(ip => {
-              const info = ip.imageinfo && ip.imageinfo[0];
-              if (info && info.thumburl) {
-                gallery.push({ url: info.thumburl, title: ip.title.replace(/^File:/, '').replace(/\.[^.]+$/, '') });
+      const task = runWikiQueued(async () => {
+        try {
+          let main = null;
+          const gallery = [];
+
+          if (isSpecies) {
+            // Scientific-name titles usually redirect. REST summary follows them;
+            // pageimages without redirects=1 returns the redirect page and no thumbnail.
+            const summary = await fetchJsonWithRetry(
+              `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`
+            );
+            if (summary) {
+              const thumb = summary.thumbnail && summary.thumbnail.source;
+              const original = summary.originalimage && summary.originalimage.source;
+              main = usableWikiImage(thumb) ? thumb : (usableWikiImage(original) ? original : null);
+            }
+            if (!main) {
+              const data = await fetchJsonWithRetry(
+                `https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&pithumbsize=800&format=json&origin=*`
+              );
+              const page = data && data.query && data.query.pages ? Object.values(data.query.pages)[0] : null;
+              const thumb = page && page.thumbnail && page.thumbnail.source;
+              main = usableWikiImage(thumb) ? thumb : null;
+            }
+          } else {
+            const data = await fetchJsonWithRetry(
+              `https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages|images&pithumbsize=800&imlimit=12&format=json&origin=*`
+            );
+            const page = data && data.query && data.query.pages ? Object.values(data.query.pages)[0] : null;
+            const thumb = page && page.thumbnail && page.thumbnail.source;
+            main = usableWikiImage(thumb) ? thumb : null;
+
+            if (page && Array.isArray(page.images)) {
+              const validFiles = page.images
+                .map(i => i.title)
+                .filter(t => /\.(jpe?g|png|webp)$/i.test(t) && isCleanPhotoTitle(t))
+                .slice(0, 5);
+              if (validFiles.length) {
+                const imgData = await fetchJsonWithRetry(
+                  `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(validFiles.join('|'))}&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*`
+                );
+                const imgPages = imgData && imgData.query && imgData.query.pages ? Object.values(imgData.query.pages) : [];
+                imgPages.forEach(ip => {
+                  const info = ip.imageinfo && ip.imageinfo[0];
+                  if (info && usableWikiImage(info.thumburl)) {
+                    gallery.push({ url: info.thumburl, title: ip.title.replace(/^File:/, '').replace(/\.[^.]+$/, '') });
+                  }
+                });
               }
-            });
+            }
+            if (!main && gallery.length) main = gallery[0].url;
           }
+
+          const result = { main, gallery, photoChecked: !isSpecies };
+          if (main || gallery.length) wikiPhotoCache[cacheKey] = result;
+          return result;
+        } catch {
+          return { main: null, gallery: [], photoChecked: false };
         }
-        if (!main && gallery.length) main = gallery[0].url;
-        const result = { main, gallery };
-        wikiPhotoCache[wikiTitle] = result;
-        return result;
-      } catch {
-        return { main: null, gallery: [] };
+      }).finally(() => {
+        delete wikiPhotoInflight[cacheKey];
+      });
+
+      wikiPhotoInflight[cacheKey] = task;
+      return task;
+    }
+
+    async function commonsFileRecords(fileTitles, withThumbs) {
+      if (!fileTitles.length) return [];
+      const props = withThumbs ? 'imageinfo|categories' : 'categories';
+      const extra = withThumbs ? '&iiprop=url|mime&iiurlwidth=640' : '';
+      const data = await fetchJsonWithRetry(
+        `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(fileTitles.join('|'))}&prop=${props}${extra}&cllimit=500&format=json&origin=*`
+      );
+      const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+      if (!data) return null;
+      return pages.map(p => {
+        const info = p.imageinfo && p.imageinfo[0];
+        return {
+          title: p.title || '',
+          missing: !!p.missing,
+          mime: info && info.mime,
+          thumb: info && (info.thumburl || info.url),
+          categories: (p.categories || []).map(c => c.title)
+        };
+      });
+    }
+
+    async function bestSpeciesPhotograph(wikiTitle) {
+      const parts = String(wikiTitle || '').split('_');
+      const genus = parts[0] || '';
+      const epithet = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+      const ranked = [];
+      const consider = (records) => {
+        (records || []).forEach((rec, index) => {
+          if (!rec || rec.missing || !usableWikiImage(rec.thumb)) return;
+          if (rec.mime && !/^image\/(jpeg|png|webp)/i.test(rec.mime)) return;
+          const score = speciesFileScore(rec.title, rec.categories, epithet, genus);
+          if (score >= 1) ranked.push({ score: score + (20 - index) * 0.01, thumb: rec.thumb, title: rec.title });
+        });
+      };
+
+      const pageData = await runWikiQueued(() => fetchJsonWithRetry(
+        `https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=${encodeURIComponent(wikiTitle)}&prop=images&imlimit=40&format=json&origin=*`
+      ));
+      const page = pageData && pageData.query && pageData.query.pages ? Object.values(pageData.query.pages)[0] : null;
+      const pageFiles = ((page && page.images) || [])
+        .map(i => i.title)
+        .filter(t => /\.(jpe?g|png|webp)$/i.test(t));
+      if (pageFiles.length) {
+        const records = await runWikiQueued(() => commonsFileRecords(pageFiles.slice(0, 12), true));
+        consider(records);
       }
+      if (!ranked.length) {
+        const cat = 'Category:' + String(wikiTitle).replace(/_/g, ' ');
+        const members = await runWikiQueued(() => fetchJsonWithRetry(
+          `https://commons.wikimedia.org/w/api.php?action=query&list=categorymembers&cmtitle=${encodeURIComponent(cat)}&cmtype=file&cmlimit=30&format=json&origin=*`
+        ));
+        const catFiles = (((members && members.query && members.query.categorymembers) || [])
+          .map(m => m.title)
+          .filter(t => /\.(jpe?g|png|webp)$/i.test(t))).slice(0, 12);
+        if (catFiles.length) {
+          const records = await runWikiQueued(() => commonsFileRecords(catFiles, true));
+          consider(records);
+        }
+      }
+      ranked.sort((a, b) => b.score - a.score);
+      return ranked.length ? ranked[0].thumb : null;
+    }
+
+    async function vetSpeciesTitles(titles) {
+      const pending = [];
+      titles.forEach(wikiTitle => {
+        const cached = wikiPhotoCache['sp:' + wikiTitle];
+        if (!cached || cached.photoChecked || !cached.main) return;
+        const fileTitle = wikiFileTitleFromUrl(cached.main);
+        if (!fileTitle) {
+          cached.photoChecked = true;
+          return;
+        }
+        pending.push({ wikiTitle, fileTitle, cached });
+      });
+      if (!pending.length) return;
+
+      const byNorm = {};
+      for (let i = 0; i < pending.length; i += 8) {
+        const chunk = pending.slice(i, i + 8).map(item => item.fileTitle);
+        const records = await runWikiQueued(() => commonsFileRecords(chunk, false));
+        if (!records) return;
+        records.forEach(rec => { byNorm[normWikiFile(rec.title)] = rec; });
+      }
+
+      for (const item of pending) {
+        const rec = byNorm[normWikiFile(item.fileTitle)];
+        if (!rec) {
+          item.cached.photoChecked = true;
+          continue;
+        }
+        if (!fileCategoriesMarkIllustration(rec.categories)) {
+          item.cached.photoChecked = true;
+          continue;
+        }
+        const replacement = await bestSpeciesPhotograph(item.wikiTitle);
+        if (usableWikiImage(replacement)) item.cached.main = replacement;
+        item.cached.photoChecked = true;
+      }
+    }
+
+    function ensureSpeciesPhotographs(titles) {
+      const needed = (titles || []).filter(wikiTitle => {
+        const cached = wikiPhotoCache['sp:' + wikiTitle];
+        return cached && cached.main && !cached.photoChecked;
+      });
+      if (!needed.length) return Promise.resolve();
+      return new Promise((resolve) => {
+        speciesVetQueue.push({ titles: needed, resolve });
+        if (!speciesVetTimer) {
+          speciesVetTimer = setTimeout(() => {
+            speciesVetTimer = null;
+            const batch = speciesVetQueue.splice(0);
+            const merged = [...new Set(batch.flatMap(b => b.titles))];
+            speciesVetChain = speciesVetChain
+              .then(() => vetSpeciesTitles(merged))
+              .catch(() => {})
+              .then(() => batch.forEach(b => b.resolve()));
+          }, 200);
+        }
+      });
+    }
+
+    function showSpeciesPhoto(img, wikiTitle, speciesId) {
+      if (!img || !wikiTitle) return;
+      const token = String(++speciesPhotoSeq);
+      img.dataset.speciesId = speciesId;
+      img.dataset.photoToken = token;
+
+      const paint = (url, attempt) => {
+        if (!img.isConnected || img.dataset.photoToken !== token || !usableWikiImage(url)) return;
+        if (img.dataset.photoUrl === url) return;
+        img.dataset.photoUrl = url;
+        img.onerror = () => {
+          img.onerror = null;
+          if (!img.isConnected || img.dataset.photoToken !== token) return;
+          delete wikiPhotoCache['sp:' + wikiTitle];
+          delete img.dataset.photoUrl;
+          img.src = FISH_FALLBACK_SVG;
+          if (attempt < 2) setTimeout(() => attemptLoad(attempt + 1), 1200 * (attempt + 1));
+        };
+        img.src = url;
+      };
+
+      const attemptLoad = (attempt) => {
+        fetchWikiMedia(wikiTitle, true).then(async (media) => {
+          if (!img.isConnected || img.dataset.photoToken !== token) return;
+          await ensureSpeciesPhotographs([wikiTitle]);
+          if (!img.isConnected || img.dataset.photoToken !== token) return;
+          const cached = wikiPhotoCache['sp:' + wikiTitle];
+          const url = (cached && cached.main) || (media && media.main);
+          if (url) paint(url, attempt);
+          const settled = cached && cached.photoChecked && cached.main;
+          if (!settled && attempt < 2 && img.isConnected && img.dataset.photoToken === token) {
+            setTimeout(() => attemptLoad(attempt + 1), 1200 * (attempt + 1));
+          }
+        });
+      };
+      attemptLoad(0);
     }
 
     // =========================================================================
@@ -5613,10 +5899,9 @@
         </div>
       `).join('');
 
-      list.forEach(async (sp) => {
-        const media = await fetchWikiMedia(sp.wiki, true);
+      list.forEach((sp) => {
         const img = document.getElementById('sp-img-' + sp.id);
-        if (img && media.main) img.src = media.main;
+        showSpeciesPhoto(img, sp.wiki, sp.id);
       });
     }
 
@@ -5667,9 +5952,9 @@
       document.getElementById('species-subpage').classList.remove('hidden');
       document.getElementById('species-subpage').scrollTop = 0;
 
-      const media = await fetchWikiMedia(sp.wiki, true);
       const hero = document.getElementById('sp-sub-hero-img');
-      if (hero && media.main) hero.src = media.main;
+      if (hero) hero.src = FISH_FALLBACK_SVG;
+      showSpeciesPhoto(hero, sp.wiki, sp.id);
     }
 
     function closeSpeciesSubpage() {
